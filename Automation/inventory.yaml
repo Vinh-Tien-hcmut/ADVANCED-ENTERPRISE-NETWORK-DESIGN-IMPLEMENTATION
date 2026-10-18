@@ -1,0 +1,71 @@
+# inventory.yaml - EXTERNAL inventory for auto_provision.py
+# Rules (assignment Step 9): hostnames, management IPs, device types and SSH ports live HERE, never in the script.
+# NO credentials in this file. Usernames/passwords come from environment variables or an interactive prompt.
+# Management address = Loopback0 for routers/L3 switches, VLAN-99 SVI for L2 access switches (see IP_Schema.xlsx > Devices).
+devices:
+  - hostname: HCMC-EDGE-RTR01
+    ip: 10.1.255.1
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: edge-router
+  - hostname: HCMC-EDGE-RTR02
+    ip: 10.1.255.2
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: edge-router
+  - hostname: HCMC-CORE-SW01
+    ip: 10.1.255.11
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: core-switch
+  - hostname: HCMC-CORE-SW02
+    ip: 10.1.255.12
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: core-switch
+  - hostname: HCMC-ACC-SW01
+    ip: 10.1.252.21
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: access-switch
+  - hostname: HCMC-ACC-SW02
+    ip: 10.1.252.22
+    device_type: cisco_ios
+    port: 22
+    site: HCMC
+    role: access-switch
+  - hostname: HANOI-RND-RTR01
+    ip: 10.2.255.1
+    device_type: cisco_ios
+    port: 22
+    site: HANOI
+    role: branch-router
+  - hostname: HANOI-RND-SW01
+    ip: 10.2.255.11
+    device_type: cisco_ios
+    port: 22
+    site: HANOI
+    role: branch-l3-switch
+  - hostname: HANOI-RND-SW02
+    ip: 10.2.255.12
+    device_type: cisco_ios
+    port: 22
+    site: HANOI
+    role: branch-l3-switch
+  - hostname: DANANG-LOG-RTR01
+    ip: 10.3.255.1
+    device_type: cisco_ios
+    port: 22
+    site: DANANG
+    role: branch-router
+  - hostname: DANANG-LOG-SW01
+    ip: 10.3.255.11
+    device_type: cisco_ios
+    port: 22
+    site: DANANG
+    role: branch-l3-switch

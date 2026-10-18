@@ -1,0 +1,36 @@
+# payload.yaml - the INPUT PAYLOAD (desired state) consumed by auto_provision.py
+# Everything here is non-secret and safe to commit. Change the values, not the script.
+
+baseline:
+  domain_name: tvi.lab
+  ntp_servers:
+    - 10.1.160.10            # HCMC-SRV01
+  syslog:
+    host: 10.1.160.10        # HCMC-SRV01
+    level: informational
+  banner_motd: "Unauthorized access to TVI Corporate Infrastructure is prohibited."
+  aaa:
+    new_model: true
+    login_method: local      # local database; add radius/tacacs+ later if the group implements it
+  # Keep secrets (enable secret, SNMPv3 keys, IPsec PSK, local passwords) OUT of this file.
+
+# Standard corporate VLANs required by the assignment (Step 9, task 2)
+vlans:
+  - {id: 10, name: EXEC_FINANCE}
+  - {id: 20, name: RND_ENGINEERING}
+  - {id: 30, name: LOGISTICS_OPS}
+  - {id: 99, name: MANAGEMENT}
+
+# Optional: the rest of the site VLANs (pushed only with --include-extended-vlans)
+vlans_extended:
+  - {id: 40,  name: IOT}
+  - {id: 50,  name: GUEST}
+  - {id: 60,  name: CORP_STAFF}
+  - {id: 70,  name: WLAN_INFRA}
+  - {id: 80,  name: VOICE}
+  - {id: 90,  name: SERVERS}
+  - {id: 998, name: NATIVE_UNUSED}
+  - {id: 999, name: BLACKHOLE}
+
+# Which inventory roles receive VLANs (routers never do)
+roles_with_vlans: [core-switch, access-switch, branch-l3-switch]

@@ -1,0 +1,4 @@
+# Python 3.9+ recommended. Install inside a virtual environment (see README.md).
+netmiko>=4.3,<5      # SSH/CLI automation (cisco_ios driver)
+pyyaml>=6.0          # inventory.yaml / payload.yaml
+# optional (stretch): napalm>=4.1   - vendor-neutral getters/config replace
