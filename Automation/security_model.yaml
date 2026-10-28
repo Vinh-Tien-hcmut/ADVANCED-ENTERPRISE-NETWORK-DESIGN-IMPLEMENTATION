@@ -1,0 +1,47 @@
+# Non-secret integration contract; topology/IPs follow docs/DESIGN_REFERENCE.md.
+services:
+  infrastructure: 10.1.160.10
+  iot: 10.1.160.20
+  voice: 10.1.160.30
+  finance: 10.1.160.40
+  wireless: 10.1.160.50
+  application: 10.1.160.60
+admin: 10.1.252.100
+admin_v6: 2001:db8:1:99::100
+upstream_dns: 192.0.2.53
+wan_shape_bps: 10000000
+sites:
+  HCMC:
+    id: 1
+    subnets: {10: 10.1.0.0/22, 20: 10.1.16.0/23, 30: 10.1.32.0/23, 60: 10.1.48.0/21, 40: 10.1.64.0/21, 50: 10.1.128.0/23, 80: 10.1.144.0/21, 90: 10.1.160.0/24, 70: 10.1.176.0/23, 99: 10.1.252.0/25}
+  HANOI:
+    id: 2
+    subnets: {10: 10.2.0.0/25, 20: 10.2.16.0/21, 30: 10.2.32.0/25, 60: 10.2.48.0/22, 40: 10.2.64.0/21, 50: 10.2.128.0/24, 80: 10.2.144.0/21, 90: 10.2.160.0/22, 70: 10.2.176.0/24, 99: 10.2.252.0/26}
+  DANANG:
+    id: 3
+    subnets: {10: 10.3.0.0/27, 20: 10.3.16.0/26, 30: 10.3.32.0/22, 60: 10.3.48.0/25, 40: 10.3.64.0/21, 41: 10.3.104.0/22, 42: 10.3.72.0/21, 43: 10.3.80.0/21, 44: 10.3.88.0/21, 45: 10.3.96.0/21, 50: 10.3.128.0/25, 80: 10.3.144.0/22, 90: 10.3.160.0/26, 70: 10.3.176.0/24, 99: 10.3.252.0/27}
+switches:
+  HCMC-CORE-SW01: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], access: {}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
+  HCMC-CORE-SW02: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], access: {}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
+  HCMC-ACC-SW01: {trusted: [GigabitEthernet0/0, GigabitEthernet0/1], access: {GigabitEthernet0/2: 90, GigabitEthernet0/3: 10, GigabitEthernet1/0: 20, GigabitEthernet1/1: 30}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
+  HCMC-ACC-SW02: {trusted: [GigabitEthernet0/0, GigabitEthernet0/1], access: {GigabitEthernet0/2: 99, GigabitEthernet0/3: 50, GigabitEthernet1/0: 40, GigabitEthernet1/1: 80}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
+  HANOI-RND-SW01: {trusted: [Port-channel1], access: {GigabitEthernet0/3: 20}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
+  HANOI-RND-SW02: {trusted: [Port-channel1], access: {GigabitEthernet0/3: 60}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
+  DANANG-LOG-SW01: {trusted: [], access: {GigabitEthernet0/1: 30, GigabitEthernet0/2: 40, GigabitEthernet0/3: 80}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
+routers:
+  HCMC-EDGE-RTR01:
+    lan: [GigabitEthernet0/1, GigabitEthernet0/2, GigabitEthernet0/3]
+    wan: {GigabitEthernet0/0: {local: 203.0.113.2, peer: 203.0.113.1, vpn_peers: [203.0.113.6, 203.0.113.10]}}
+    tunnels: [Tunnel1, Tunnel2]
+  HCMC-EDGE-RTR02:
+    lan: [GigabitEthernet0/1, GigabitEthernet0/2, GigabitEthernet0/3]
+    wan: {GigabitEthernet0/0: {local: 198.51.100.2, peer: 198.51.100.1, vpn_peers: [198.51.100.6, 198.51.100.10]}}
+    tunnels: [Tunnel1, Tunnel2]
+  HANOI-RND-RTR01:
+    lan: [GigabitEthernet0/2, GigabitEthernet0/3]
+    wan: {GigabitEthernet0/0: {local: 203.0.113.6, peer: 203.0.113.5, vpn_peers: [203.0.113.2]}, GigabitEthernet0/1: {local: 198.51.100.6, peer: 198.51.100.5, vpn_peers: [198.51.100.2]}}
+    tunnels: [Tunnel1, Tunnel2]
+  DANANG-LOG-RTR01:
+    lan: [GigabitEthernet0/2]
+    wan: {GigabitEthernet0/0: {local: 203.0.113.10, peer: 203.0.113.9, vpn_peers: [203.0.113.2]}, GigabitEthernet0/1: {local: 198.51.100.10, peer: 198.51.100.9, vpn_peers: [198.51.100.2]}}
+    tunnels: [Tunnel1, Tunnel2]

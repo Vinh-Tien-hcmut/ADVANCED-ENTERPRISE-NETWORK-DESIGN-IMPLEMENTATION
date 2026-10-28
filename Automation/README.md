@@ -1,13 +1,20 @@
 # Automation package (Step 9)
 
-Python 3 + Netmiko + PyYAML. `auto_provision.py` in this folder is a **skeleton**: functions, responsibilities and call flow are documented, the implementation is yours.
+Python 3.10+ + Netmiko + PyYAML. `auto_provision.py` is implemented with input
+validation, verified SSH host keys, before/after backups, delta planning,
+readback verification and per-device failure isolation. Every function has a
+single-line docstring. See [the integration runbook](../docs/MEMBER3_RUNBOOK.md)
+for prerequisites, rollback and limitations.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `inventory.yaml` | hosts, management IPs, device types, SSH ports (no credentials) |
 | `payload.yaml` | desired state: baseline (domain, NTP, syslog, banner, AAA) and VLANs 10/20/30/99 (+ optional extended list) |
-| `auto_provision.py` | the program (skeleton) |
+| `auto_provision.py` | baseline/VLAN provisioning, backup, dry-run, evidence collection |
+| `security_model.yaml`, `render_security.py` | non-secret security model and generator for per-device overlays |
+| `traffic_probe.py` | pure UDP sender/receiver for policy-compatible voice/video measurements |
+| `tests/test_auto_provision.py` | offline behavioral and policy checks using unittest |
 | `requirements.txt` | Python dependencies |
 | `backups/` | `<hostname>_<YYYYMMDD_HHMMSS>_backup.cfg` (before and after every change) |
 | `logs/automation.log` | one line per success / error |
@@ -20,23 +27,49 @@ Python 3 + Netmiko + PyYAML. `auto_provision.py` in this folder is a **skeleton*
        source .venv/bin/activate
        pip install -r requirements.txt
 
-3. **Credentials** (never put them in a file; the script also prompts if a variable is missing):
+3. **SSH host keys:** connect manually from the automation host and verify each
+   fingerprint against its device console before accepting it into `~/.ssh/known_hosts`.
+   The script uses strict checking; an unknown/changed key fails instead of being accepted silently.
+
+4. **Credentials** (never put them in a file; the script also prompts if a variable is missing):
 
        export TVI_SSH_USER=<your-lab-user>
        read -rs TVI_SSH_PASS && export TVI_SSH_PASS     # type the password, nothing is echoed
 
-4. **Dry run** (plans only, pushes nothing, still captures state):
+5. **Dry run** (plans only, pushes nothing, still captures state):
 
        python3 auto_provision.py --dry-run
 
-5. **Real run** (before capture -> push only what is missing -> verify -> after capture):
+6. **Real run** (before capture -> push only what is missing -> verify -> save startup -> after capture):
 
        python3 auto_provision.py
        python3 auto_provision.py --limit HCMC-CORE-SW01            # one device
        python3 auto_provision.py --mode backup                     # state capture only
 
-6. **Check the results:** `ls backups/`, `tail -n 30 logs/automation.log`, the summary table printed at the end.
-7. **Run it a second time:** every compliant device must be reported `SKIPPED` (idempotency).
+7. **Check the results:** `ls backups/`, `tail -n 30 logs/automation.log`, the summary table printed at the end.
+8. **Run it a second time:** every compliant device must be reported `SKIPPED` (idempotency).
+
+## Local verification and rendering
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 render_security.py
+python3 render_security.py --check
+python3 auto_provision.py --collect-evidence --limit HCMC-CORE-SW01
+```
+
+Tests mock the SSH device; they do not prove EVE-NG behavior. The renderer writes
+11 overlays in `../Configurations/Member3_Overlays/`. It does not push them and
+does not replace routing/L2 work. `--check` detects stale generated files.
+`--collect-evidence` writes private show captures under `../Evidence/raw/`;
+unsupported show commands fail explicitly. Review/redact and assign test IDs before submission.
+
+Both `provision` and `all` modes capture before/after; backup mode captures once.
+Dry-run still needs SSH and credentials. On partial failure, configuration may remain
+in running-config; automatic rollback is not provided. Failed verification never
+triggers startup save. UTC microseconds plus a random suffix distinguish captures
+even when the operating-system clock repeats a timestamp.
+Backups/logs/raw evidence are Git-ignored; do not force-add them with secrets.
 
 Exit codes: `0` all devices OK/SKIPPED, `1` at least one device failed, `2` bad inventory/payload.
 

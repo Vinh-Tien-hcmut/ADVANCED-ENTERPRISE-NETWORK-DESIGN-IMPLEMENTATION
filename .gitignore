@@ -1,0 +1,10 @@
+.deps/
+.venv/
+__pycache__/
+*.py[cod]
+Automation/backups/*
+Automation/logs/*
+!Automation/backups/.gitkeep
+!Automation/logs/.gitkeep
+Evidence/raw/
+.env

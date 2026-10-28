@@ -1,7 +1,14 @@
-# TechViet Innovations (TVI) - Large Enterprise Network: project skeleton
+# TechViet Innovations (TVI) - Large Enterprise Network
 
 Course major project (6 weeks): HCMC HQ - Hanoi R&D - Da Nang Logistics. Platform: EVE-NG with Cisco vIOS / vIOS-L2.
-This folder is a **skeleton**: structure, reference design, checklists and a documented-but-empty automation script. The group still has to build, test and document the network.
+Member 3's security/QoS configuration overlays, Python automation, offline tests,
+traffic probe, report chapter and integration/demo runbook are implemented.
+The original site startup files remain skeletons for Members 1/2; no live lab
+verification or exported final startup-configs are claimed.
+
+Start Member 3 integration with [the runbook](docs/MEMBER3_RUNBOOK.md),
+[security policy](docs/SECURITY_POLICY.md) and
+[supplemental test matrix](Evidence/Member3_Verification.md).
 
 ## Folder map
 | Path | What it is | Owner |
@@ -9,7 +16,8 @@ This folder is a **skeleton**: structure, reference design, checklists and a doc
 | `Report/` | final PDF (source: Overleaf zip) | all, editor Member 3 |
 | `Configurations/<Site>_Startup_Configs/` | one `.cfg` skeleton per device: interface plan + TODO checklist per Step; replace with exported startup-configs. `ISP_Sim_Configs/` is an extra folder for the two ISP routers | M1 HQ/L2, M2 routing, M3 security |
 | `Diagrams/` | `Physical_Topology.drawio`, `Logical_Topology.drawio` (2 pages), `IP_Schema.xlsx` (VLSM, IPv6, links, capacity checks) | M1 |
-| `Automation/` | inventory, payload, `auto_provision.py` skeleton, backups/, logs/ | M3 |
+| `Automation/` | working Netmiko baseline/VLAN provisioning, security renderer/model, UDP probe, tests, private backups/logs | M3 |
+| `Configurations/Member3_Overlays/` | generated security/QoS/PAT/ZBF additions for 11 devices; apply after M1/M2 baseline | M3 |
 | `Evidence/` | proof per Step + `Verification_Matrix.xlsx` (48 tests) | all |
 | `docs/` | `DESIGN_REFERENCE.md`, `TEXTBOOK_MAPPING.md`, `LAB_BRINGUP.md` (extras, not required by the brief) | all |
 
@@ -18,7 +26,7 @@ This folder is a **skeleton**: structure, reference design, checklists and a doc
 2. Open `Diagrams/*.drawio` in diagrams.net and `Diagrams/IP_Schema.xlsx`; adapt names and numbers so your work is your own.
 3. Follow `docs/LAB_BRINGUP.md` to build the lab, then work through the Steps in the order of the weekly plan.
 4. Fill each `.cfg` skeleton from your real lab; keep `Evidence/Verification_Matrix.xlsx` up to date while you test.
-5. Implement `Automation/auto_provision.py` following its call flow; follow `Automation/README.md` to run it.
+5. Follow `Automation/README.md` to test/run the implemented automation and `docs/MEMBER3_RUNBOOK.md` to integrate the overlays.
 
 ## Weekly plan (from the brief)
 | Week | Deliverable | Main owners |
