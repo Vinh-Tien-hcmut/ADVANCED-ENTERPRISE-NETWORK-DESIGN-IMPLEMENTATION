@@ -7,6 +7,8 @@ Prefer text captures (copy from the terminal) plus a screenshot only when the pi
 Every capture must show the **hostname prompt, the command and the output** (the grader cannot accept 'it works').
 
 **Rules**
+- Member 3 integration details and all current lab statuses are in
+  [Member3_Verification.md](Member3_Verification.md); no lab test is marked PASS yet.
 - Fill `Verification_Matrix.xlsx` (columns *Actual result*, *Status*, *Tester*, *Date*) while you test - not at the end.
 - A claimed failover in the report must be reproducible in the live demo (otherwise up to 10 points are deducted).
 - Mark in the report which features are **design-only** (EVPN-VXLAN, WLC/CAPWAP, ZTNA/SASE) - never present them as tested.
@@ -55,7 +57,7 @@ Every capture must show the **hostname prompt, the command and the output** (the
 | BG-03 | IKE / IPsec SAs | `show crypto isakmp sa; show crypto ipsec sa` | SA active; encaps/decaps counters rise when traffic is sent |
 | BG-04 | Tunnel interfaces | `show ip interface brief | include Tunnel; show interfaces Tunnel1` | up/up; correct source and destination |
 | BG-05 | Site aggregates learned | `show ip bgp (HQ and branches)` | 10.1/16, 10.2/16, 10.3/16 present; best path ('>') via primary tunnels (local-pref 200) |
-| BG-06 | End-to-end inter-site | `ping + traceroute PC-HQ-V10 <-> PC-HAN-V20 <-> PC-DAD-V30` | Success both ways; traceroute shows the tunnel hops |
+| BG-06 | End-to-end inter-site | `ping + traceroute between SAME business VLAN at different sites, or reach an explicitly permitted app` | Permitted flows succeed; cross-business-VLAN probes are negative isolation tests after M3 policy |
 | BG-07 | No private leakage / no transit | `show ip bgp neighbors <ISP> advertised-routes` | No RFC 1918 and no ISP-learned route advertised to an ISP |
 | BG-08 | NAT/PAT to the Internet | `ping 192.0.2.80 from a PC; show ip nat translations; show ip nat statistics` | Inside local 10.x translated to the WAN interface address; replies return via the same ISP |
 
@@ -68,9 +70,9 @@ Every capture must show the **hostname prompt, the command and the output** (the
 | SE-03 | Management only from the automation host | `SSH from HCMC-AUTO01 to a device; SSH from PC-HQ-V10` | First succeeds, second refused; ACL counter increments |
 | SE-04 | DHCP snooping | `show ip dhcp snooping; show ip dhcp snooping binding; rogue server test` | Rogue OFFER on an untrusted port dropped; binding table populated |
 | SE-05 | Dynamic ARP Inspection | `send a forged ARP; show ip arp inspection statistics` | Dropped ARP counter > 0 |
-| SE-06 | Port security | `second MAC on the port; show port-security interface <if>` | Violation counted; restrict/shutdown behaviour as configured |
+| SE-06 | Port security | `third MAC on a port with maximum 2; show port-security interface <if>` | Violation counted; unknown MAC restricted without disabling existing MACs |
 | SE-07 | SSHv2 only | `show ip ssh; telnet from AUTO01` | SSH version 2.0 only; Telnet refused |
-| SE-08 | SNMPv3 only | `show snmp user; show running-config | include snmp` | v3 users only; no v1/v2c community strings |
+| SE-08 | SNMP disabled or v3 only | `show snmp user; show running-config | include snmp` | Current implementation disables SNMP; if added, authPriv users only and no v1/v2c communities |
 | SE-09 | Zone-based firewall | `unsolicited traffic from the 'Internet' side; show policy-map type inspect zone-pair sessions` | Outside->inside dropped; return traffic of inside-initiated sessions allowed |
 
 ### Step 8 - QoS  (`QoS/`)

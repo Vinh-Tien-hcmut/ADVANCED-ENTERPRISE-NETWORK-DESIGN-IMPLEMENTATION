@@ -1,5 +1,5 @@
-# payload.yaml - the INPUT PAYLOAD (desired state) consumed by auto_provision.py
-# Everything here is non-secret and safe to commit. Change the values, not the script.
+# payload.yaml - DỮ LIỆU ĐẦU VÀO mô tả trạng thái mong muốn cho auto_provision.py
+# Tệp chỉ chứa dữ liệu không bí mật; thay giá trị cấu hình tại đây.
 
 baseline:
   domain_name: tvi.lab
@@ -11,17 +11,17 @@ baseline:
   banner_motd: "Unauthorized access to TVI Corporate Infrastructure is prohibited."
   aaa:
     new_model: true
-    login_method: local      # local database; add radius/tacacs+ later if the group implements it
-  # Keep secrets (enable secret, SNMPv3 keys, IPsec PSK, local passwords) OUT of this file.
+    login_method: local      # cơ sở dữ liệu cục bộ; bổ sung RADIUS/TACACS+ khi nhóm triển khai
+  # KHÔNG lưu enable secret, khóa SNMPv3, IPsec PSK hoặc mật khẩu cục bộ trong tệp.
 
-# Standard corporate VLANs required by the assignment (Step 9, task 2)
+# Các VLAN doanh nghiệp chuẩn theo yêu cầu Step 9, nhiệm vụ 2
 vlans:
   - {id: 10, name: EXEC_FINANCE}
   - {id: 20, name: RND_ENGINEERING}
   - {id: 30, name: LOGISTICS_OPS}
   - {id: 99, name: MANAGEMENT}
 
-# Optional: the rest of the site VLANs (pushed only with --include-extended-vlans)
+# Tùy chọn: các VLAN mở rộng, chỉ áp dụng khi có --include-extended-vlans
 vlans_extended:
   - {id: 40,  name: IOT}
   - {id: 50,  name: GUEST}
@@ -32,5 +32,5 @@ vlans_extended:
   - {id: 998, name: NATIVE_UNUSED}
   - {id: 999, name: BLACKHOLE}
 
-# Which inventory roles receive VLANs (routers never do)
+# Các vai trò thiết bị được cấu hình VLAN; không áp dụng cho router
 roles_with_vlans: [core-switch, access-switch, branch-l3-switch]

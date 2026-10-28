@@ -144,6 +144,13 @@ IPv6: `2001:db8:<site>:<vlan>::/64` (VLAN digits as hex), links `:fe::/64` split
 Timers: BGP keepalive 10 / hold 30; OSPF hello 1 / dead 3 on p2p links (EVE-NG does not signal a down link to the peer, so protocol timers decide the failover time).
 
 ## 7. Zones and policy matrix (Step 7)
+The table below is the initial design. Member 3's exact service exceptions, server
+reply paths, same-business-VLAN inter-site access and implementation limitations
+are specified in [SECURITY_POLICY.md](SECURITY_POLICY.md) and
+`Automation/security_model.yaml`. IPv6 Internet is currently closed; HTTPS and
+SNMP are disabled until separately deployed securely. Use that detailed policy
+when evaluating the generated overlays.
+
 | From \ To | CORP-SECURE (10) | CORP (20/30/60) | SERVERS (90) | VOICE (80) | IOT (40-45) | GUEST (50) | MGMT (99/70) | Internet |
 |---|---|---|---|---|---|---|---|---|
 | CORP-SECURE | permit | deny | permit | deny | deny | deny | deny | permit (NAT) |
@@ -169,6 +176,12 @@ Rules: ACL order = specific permits first, then an explicit `deny ... log`. Mana
 | Default | DF (0) | 0 | fair-queue |
 
 Marking at the router LAN interfaces (trust boundary), shaping + queuing on every WAN/tunnel egress.
+
+Member 3 implementation refinement: one hierarchical shaper on each **physical WAN
+egress**, with `qos pre-classify` on GRE tunnels, avoiding double shaping. Only
+voice/video are automatically marked; the other DSCP classes are reserved.
+CoS remains a design mapping on the vIOS-L2 platform. See the runbook for exact
+traffic signatures and the 10 Mbps lab bottleneck.
 
 ## 9. Automation inputs
 `Automation/inventory.yaml` (hosts, IPs, device_type, port), `Automation/payload.yaml` (baseline + VLANs 10/20/30/99), credentials from `TVI_SSH_USER` / `TVI_SSH_PASS`.
