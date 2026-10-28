@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provision TVI baseline and VLANs through verified SSH with repeatable changes."""
+"""Cấu hình nền và VLAN cho TVI qua SSH có xác minh và hỗ trợ chạy lặp."""
 from __future__ import annotations
 
 import argparse
@@ -81,7 +81,7 @@ class ChangePlan:
     missing_vlan_lines: list[str] = field(default_factory=list)
 
     def is_empty(self) -> bool:
-        """Return whether the current device already matches the desired state."""
+        """Kiểm tra thiết bị hiện tại đã đáp ứng trạng thái mong muốn hay chưa."""
         return not (self.missing_baseline_lines or self.missing_vlan_lines)
 
 
@@ -94,7 +94,7 @@ class DeviceResult:
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse target scope, backup, dry-run and connection options."""
+    """Phân tích tùy chọn phạm vi thiết bị, sao lưu, chạy thử và kết nối."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)
     parser.add_argument("--payload", type=Path, default=DEFAULT_PAYLOAD)
@@ -114,13 +114,13 @@ def parse_args() -> argparse.Namespace:
 
 
 def ensure_directories(*dirs: Path) -> None:
-    """Create private output directories without modifying existing permissions."""
+    """Tạo thư mục đầu ra riêng tư và giữ nguyên quyền của thư mục đã có."""
     for directory in dirs:
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
 
 
 def setup_logging(log_file: Path, level: str = "INFO") -> logging.Logger:
-    """Log application events to file and console without SSH debug contents."""
+    """Ghi sự kiện ra tệp và màn hình, không ghi nội dung gỡ lỗi SSH."""
     ensure_directories(log_file.parent)
     for handler in LOGGER.handlers[:]:
         handler.close()
@@ -134,7 +134,7 @@ def setup_logging(log_file: Path, level: str = "INFO") -> logging.Logger:
 
 
 def read_mapping(path: Path) -> dict:
-    """Load a YAML mapping and reject empty or non-mapping documents."""
+    """Đọc ánh xạ YAML và từ chối tài liệu rỗng hoặc sai kiểu."""
     with path.open(encoding="utf-8") as stream:
         value = yaml.safe_load(stream)
     if not isinstance(value, dict):
@@ -143,7 +143,7 @@ def read_mapping(path: Path) -> dict:
 
 
 def load_inventory(path: Path) -> list[Device]:
-    """Read external device records and validate every target before connecting."""
+    """Đọc danh sách thiết bị bên ngoài và kiểm tra trước khi kết nối."""
     rows = read_mapping(path).get("devices")
     if not isinstance(rows, list) or not rows:
         raise ValueError("devices must be a nonempty list")
@@ -160,7 +160,7 @@ def load_inventory(path: Path) -> list[Device]:
 
 
 def validate_inventory(devices: list[Device]) -> None:
-    """Reject unsafe hostnames, duplicate endpoints, invalid IPs and unsupported drivers."""
+    """Từ chối tên không an toàn, đích trùng, IP sai và trình điều khiển không hỗ trợ."""
     names, endpoints = set(), set()
     for device in devices:
         if not isinstance(device.hostname, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}", device.hostname):
@@ -180,14 +180,14 @@ def validate_inventory(devices: list[Device]) -> None:
 
 
 def cli_text(value: object, label: str, pattern: str) -> str:
-    """Validate one CLI value against an allowlist to prevent command injection."""
+    """Kiểm tra giá trị CLI theo mẫu cho phép để ngăn chèn lệnh."""
     if not isinstance(value, str) or not re.fullmatch(pattern, value):
         raise ValueError(f"invalid {label}")
     return value
 
 
 def parse_vlans(rows: object) -> list[Vlan]:
-    """Validate VLAN identifiers and names while excluding reserved legacy VLANs."""
+    """Kiểm tra mã và tên VLAN, loại trừ các VLAN dành riêng."""
     if not isinstance(rows, list):
         raise ValueError("VLANs must be a list")
     result = []
@@ -202,7 +202,7 @@ def parse_vlans(rows: object) -> list[Vlan]:
 
 
 def load_payload(path: Path) -> Payload:
-    """Validate desired baseline, VLANs and role selection before any SSH change."""
+    """Kiểm tra cấu hình nền, VLAN và vai trò trước khi thay đổi qua SSH."""
     data = read_mapping(path)
     baseline = data.get("baseline", {})
     if not isinstance(baseline, dict):
@@ -244,7 +244,7 @@ def load_payload(path: Path) -> Payload:
 
 
 def select_devices(devices: list[Device], limit: list[str], roles: list[str]) -> list[Device]:
-    """Apply exact hostname and role filters and reject unknown or empty scopes."""
+    """Lọc chính xác theo tên và vai trò, từ chối phạm vi rỗng hoặc không tồn tại."""
     if set(limit) - {d.hostname for d in devices} or set(roles) - {d.role for d in devices}:
         raise ValueError("unknown hostname or role filter")
     selected = [d for d in devices if (not limit or d.hostname in limit) and (not roles or d.role in roles)]
@@ -254,7 +254,7 @@ def select_devices(devices: list[Device], limit: list[str], roles: list[str]) ->
 
 
 def get_credentials() -> Credentials:
-    """Read credentials from environment variables or hidden interactive prompts."""
+    """Đọc thông tin đăng nhập từ biến môi trường hoặc lời nhắc ẩn."""
     username = os.getenv(ENV_USER) or input("SSH username: ").strip()
     password = os.getenv(ENV_PASS) or getpass.getpass("SSH password: ")
     if not username or not password:
@@ -263,7 +263,7 @@ def get_credentials() -> Credentials:
 
 
 def connect(device: Device, creds: Credentials, timeout: int = 10):
-    """Open verified SSH using known_hosts and enter enable mode when necessary."""
+    """Mở SSH xác minh bằng known_hosts và vào chế độ đặc quyền khi cần."""
     conn = ConnectHandler(device_type=device.device_type, host=device.ip, port=device.port,
                           username=creds.username, password=creds.password, secret=creds.enable_secret or "",
                           conn_timeout=timeout, auth_timeout=timeout, banner_timeout=timeout,
@@ -279,7 +279,7 @@ def connect(device: Device, creds: Credentials, timeout: int = 10):
 
 
 def safe_disconnect(conn) -> None:
-    """Close SSH without allowing cleanup errors to hide the device result."""
+    """Đóng SSH mà không để lỗi dọn dẹp che mất kết quả thiết bị."""
     if conn is not None:
         try:
             conn.disconnect()
@@ -288,26 +288,26 @@ def safe_disconnect(conn) -> None:
 
 
 def checked_output(output: str) -> str:
-    """Reject IOS command errors rather than accepting error text as captured state."""
+    """Từ chối thông báo lỗi IOS thay vì coi đó là trạng thái hợp lệ."""
     if re.search(CLI_ERROR, output):
         raise RuntimeError("IOS rejected a command; inspect through the console")
     return output
 
 
 def collect_outputs(conn, commands: tuple[str, ...] = STATE_COMMANDS) -> dict[str, str]:
-    """Collect checked operational output for every requested show command."""
+    """Thu thập và kiểm tra đầu ra của từng lệnh show được yêu cầu."""
     return {command: checked_output(conn.send_command(command)) for command in commands}
 
 
 def build_backup_path(hostname: str, backup_dir: Path = BACKUP_DIR) -> Path:
-    """Build a collision-resistant UTC timestamped backup name for one device."""
+    """Tạo tên sao lưu theo giờ UTC có mã phân biệt để tránh trùng."""
     cli_text(hostname, "hostname", r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%fZ")
     return backup_dir / f"{hostname}_{stamp}-{uuid.uuid4().hex[:12]}_backup.cfg"
 
 
 def save_backup(path: Path, hostname: str, stage: str, outputs: dict[str, str]) -> None:
-    """Exclusively create a private local capture without logging its contents."""
+    """Tạo riêng tệp sao lưu cục bộ và không ghi nội dung vào nhật ký."""
     ensure_directories(path.parent)
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
@@ -317,14 +317,14 @@ def save_backup(path: Path, hostname: str, stage: str, outputs: dict[str, str]) 
 
 
 def capture_state(conn, device: Device, stage: str) -> Path:
-    """Save running configuration and interface state with a before or after label."""
+    """Lưu cấu hình đang chạy và trạng thái cổng với nhãn trước hoặc sau."""
     path = build_backup_path(device.hostname)
     save_backup(path, device.hostname, stage, collect_outputs(conn))
     return path
 
 
 def build_baseline_lines(device: Device, payload: Payload) -> list[str]:
-    """Translate validated baseline settings into global IOS configuration commands."""
+    """Chuyển cấu hình nền đã kiểm tra thành lệnh cấu hình toàn cục IOS."""
     lines = [f"ip domain name {payload.domain_name}"] if payload.domain_name else []
     if payload.aaa_new_model:
         lines += ["aaa new-model", "aaa authentication login default local"]
@@ -337,18 +337,18 @@ def build_baseline_lines(device: Device, payload: Payload) -> list[str]:
 
 
 def build_vlan_lines(device: Device, payload: Payload, include_extended: bool = False) -> list[Vlan]:
-    """Select standard and optional VLANs only for supported switching roles."""
+    """Chọn VLAN chuẩn và mở rộng cho các vai trò chuyển mạch được hỗ trợ."""
     return payload.vlans + (payload.vlans_extended if include_extended else []) if device.role in payload.roles_with_vlans else []
 
 
 def get_vlan_state(conn) -> dict[int, str]:
-    """Parse VLAN identifiers and exact names from checked show vlan brief output."""
+    """Đọc mã và tên VLAN chính xác từ đầu ra show vlan brief đã kiểm tra."""
     output = checked_output(conn.send_command("show vlan brief"))
     return {int(m[1]): m[2] for m in re.finditer(r"(?m)^\s*(\d+)\s+(\S+)\s+(?:active|act/unsup|suspend|shutdown)\b", output)}
 
 
 def normalize_line(line: str) -> str:
-    """Normalize IOS domain, logging and trap-level aliases while preserving values."""
+    """Chuẩn hóa cách viết lệnh tên miền và nhật ký IOS, giữ nguyên giá trị."""
     line = " ".join(line.split())
     line = re.sub(r"^ip domain-name ", "ip domain name ", line)
     line = re.sub(r"^logging (\d+\.\d+\.\d+\.\d+)$", r"logging host \1", line)
@@ -358,7 +358,7 @@ def normalize_line(line: str) -> str:
 
 
 def find_missing_lines(running_config: str, desired: list[str]) -> list[str]:
-    """Compare global commands and complete MOTD text including IOS banner delimiters."""
+    """So sánh lệnh toàn cục và toàn bộ thông báo MOTD theo dấu phân cách IOS."""
     global_lines = {normalize_line(s) for s in running_config.splitlines() if s and not s[0].isspace()}
     match = re.search(r"(?m)^banner motd (\^C|[^\s])([\s\S]*?)\1", running_config)
     banner = match[2].strip("\r\n") if match else None
@@ -369,19 +369,19 @@ def find_missing_lines(running_config: str, desired: list[str]) -> list[str]:
         else:
             exists = normalize_line(line) in global_lines
             if line == "logging trap informational" and not any(s.startswith("logging trap ") for s in global_lines):
-                exists = True  # IOS omits this default from show running-config.
+                exists = True  # IOS không hiển thị giá trị mặc định này trong show running-config.
         if not exists:
             missing.append(line)
     return missing
 
 
 def find_missing_vlans(current: dict[int, str], desired: list[Vlan]) -> list[Vlan]:
-    """Return absent VLANs and VLANs with a different case-sensitive name."""
+    """Trả về VLAN còn thiếu hoặc khác tên, có phân biệt chữ hoa thường."""
     return [v for v in desired if current.get(v.id) != v.name]
 
 
 def plan_changes(conn, device: Device, payload: Payload, running_config: str, include_extended: bool = False) -> ChangePlan:
-    """Build the minimum baseline and VLAN delta without changing the device."""
+    """Lập danh sách thay đổi tối thiểu mà chưa sửa thiết bị."""
     desired = build_vlan_lines(device, payload, include_extended)
     missing = find_missing_vlans(get_vlan_state(conn), desired) if desired else []
     commands = [line for v in missing for line in (f"vlan {v.id}", f"name {v.name}", "exit")]
@@ -389,20 +389,20 @@ def plan_changes(conn, device: Device, payload: Payload, running_config: str, in
 
 
 def apply_changes(conn, plan: ChangePlan) -> str:
-    """Apply checked commands without persisting unverified configuration changes."""
+    """Áp dụng lệnh đã kiểm tra nhưng chưa lưu thay đổi chưa xác minh."""
     if plan.is_empty():
         return ""
     return checked_output(conn.send_config_set(plan.missing_baseline_lines + plan.missing_vlan_lines, error_pattern=CLI_ERROR))
 
 
 def verify_changes(conn, device: Device, payload: Payload, include_extended: bool = False) -> bool:
-    """Read back baseline and VLAN state and require an empty residual plan."""
+    """Đọc lại cấu hình nền và VLAN, yêu cầu không còn thay đổi cần áp dụng."""
     return plan_changes(conn, device, payload, checked_output(conn.send_command("show running-config")), include_extended).is_empty()
 
 
 def process_device(device: Device, creds: Credentials, payload: Payload, mode: str, dry_run: bool,
                    timeout: int, include_extended: bool = False, evidence: bool = False) -> DeviceResult:
-    """Capture, plan, apply, verify and save one device while isolating SSH failures."""
+    """Sao lưu, lập kế hoạch, áp dụng, xác minh và lưu từng thiết bị, cô lập lỗi SSH."""
     conn = None
     stage = "connect"
     attempted_change = False
@@ -457,14 +457,14 @@ def process_device(device: Device, creds: Credentials, payload: Payload, mode: s
 
 def run_all(devices: list[Device], creds: Credentials, payload: Payload, mode: str, dry_run: bool,
             timeout: int, workers: int = 1, include_extended: bool = False, evidence: bool = False) -> list[DeviceResult]:
-    """Process all selected devices with bounded concurrency and stable result order."""
+    """Xử lý các thiết bị với số luồng giới hạn và giữ thứ tự kết quả."""
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = [executor.submit(process_device, d, creds, payload, mode, dry_run, timeout, include_extended, evidence) for d in devices]
         return [future.result() for future in futures]
 
 
 def print_summary(results: list[DeviceResult]) -> int:
-    """Print device outcomes and return failure if any selected device failed."""
+    """In kết quả từng thiết bị và trả mã lỗi nếu có thiết bị thất bại."""
     print(f"{'HOSTNAME':24} {'STATUS':16} DETAIL")
     for result in results:
         print(f"{result.hostname:24} {result.status.value:16} {result.detail}")
@@ -474,7 +474,7 @@ def print_summary(results: list[DeviceResult]) -> int:
 
 
 def collect_evidence(conn, device: Device, evidence_dir: Path) -> list[Path]:
-    """Capture role-specific operational output without claiming that tests passed."""
+    """Thu thập đầu ra theo vai trò mà không khẳng định kiểm thử đã đạt."""
     commands = ["show ip ssh", "show access-lists", "show ipv6 access-list", "show ip route"]
     if "switch" in device.role:
         commands += ["show vlan brief", "show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection statistics", "show port-security", "show spanning-tree summary"]
@@ -489,7 +489,7 @@ def collect_evidence(conn, device: Device, evidence_dir: Path) -> list[Path]:
 
 
 def main() -> int:
-    """Validate input, collect credentials, run provisioning and return the exit code."""
+    """Kiểm tra đầu vào, lấy thông tin đăng nhập, thực thi và trả mã thoát."""
     args = parse_args()
     try:
         ensure_directories(BACKUP_DIR, LOG_DIR)

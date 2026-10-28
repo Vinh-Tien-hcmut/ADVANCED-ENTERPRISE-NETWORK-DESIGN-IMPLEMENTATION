@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Member 3 configuration overlays from the reviewed TVI security model."""
+"""Sinh cấu hình bổ sung của TV3 từ mô hình bảo mật TVI đã rà soát."""
 from __future__ import annotations
 
 import argparse
@@ -13,18 +13,18 @@ MODEL_PATH = BASE_DIR / "security_model.yaml"
 
 
 def ipv4_match(cidr: str) -> str:
-    """Convert a strict IPv4 prefix to IOS network and wildcard notation."""
+    """Đổi tiền tố IPv4 hợp lệ sang địa chỉ mạng và mặt nạ wildcard của IOS."""
     network = ipaddress.IPv4Network(cidr)
     return f"{network.network_address} {network.hostmask}"
 
 
 def service_v6(address: str) -> str:
-    """Map a central server's decimal host suffix into the documented IPv6 prefix."""
+    """Ghép hậu tố máy chủ trung tâm vào tiền tố IPv6 theo quy ước tài liệu."""
     return f"2001:db8:1:90::{address.rsplit('.', 1)[1]}"
 
 
 def management(model: dict) -> list[str]:
-    """Build SSH-only management with explicit IPv4 and IPv6 administrator allowlists."""
+    """Tạo cấu hình quản trị chỉ qua SSH với danh sách cho phép IPv4 và IPv6."""
     return ["ip domain name tvi.lab", "ip ssh version 2", "ip ssh time-out 30", "ip ssh authentication-retries 2",
             "no ip http server", "no ip http secure-server", "no snmp-server", "no service pad",
             "service timestamps log datetime msec", "service timestamps debug datetime msec", "aaa new-model",
@@ -40,14 +40,14 @@ def management(model: dict) -> list[str]:
 
 
 def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[str]:
-    """Build ordered source-validated client rules with explicit infrastructure exceptions."""
+    """Tạo luật máy trạm có thứ tự, kiểm tra nguồn và ngoại lệ dịch vụ hạ tầng."""
     source = f"2001:db8:{site['id']}:{vlan}::/64" if ipv6 else ipv4_match(site['subnets'][vlan])
     protocol = "ipv6" if ipv6 else "ip"
     svc = {key: service_v6(value) if ipv6 else value for key, value in model['services'].items()}
     admin = model['admin_v6'] if ipv6 else model['admin']
     rules = []
     if ipv6:
-        # ND/RS stay link-local; no broad ICMPv6 exception that would bypass isolation.
+        # Chỉ mở ngoại lệ ND/RS cần thiết, không cho phép toàn bộ ICMPv6 vượt chính sách cách ly.
         rules += ["permit icmp any any nd-ns", "permit icmp any any nd-na", "permit icmp any ff02::2 router-solicitation",
                   "permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547",
                   "permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029"]
@@ -65,7 +65,7 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
             rules += [f"permit tcp {source} host {svc['application']} eq 443"]
             if vlan == 10:
                 rules += [f"permit tcp {source} host {svc['finance']} eq 443"]
-            # Same business VLAN across sites is allowed; other business VLANs remain isolated.
+            # Cho phép cùng VLAN nghiệp vụ giữa các site; cách ly các VLAN nghiệp vụ khác.
             for other in model['sites'].values():
                 dest = f"2001:db8:{other['id']}:{vlan}::/64" if ipv6 else ipv4_match(other['subnets'][vlan])
                 rules += [f"permit {protocol} {source} {dest}"]
@@ -77,7 +77,7 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
         elif vlan == 70:
             rules += [f"permit udp {source} host {svc['wireless']} range 5246 5247"]
         if vlan in (10, 20, 30, 60, 50):
-            # Guest has no same-VLAN routed permit; local L2 traffic requires private VLANs.
+            # Guest không được cấp quyền định tuyến cùng VLAN; cách ly nội bộ L2 cần private VLAN.
             denied = ("2001:db8:1::/48", "2001:db8:2::/48", "2001:db8:3::/48", "fc00::/7", "fe80::/10", "ff00::/8") if ipv6 else ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
             rules += [f"deny {protocol} {source} {dest if ipv6 else ipv4_match(dest)} log" for dest in denied]
             rules += [f"permit {protocol} {source} any"]
@@ -85,7 +85,7 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
 
 
 def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
-    """Allow explicit server replies and DHCP relay while denying new client access."""
+    """Cho phép phản hồi máy chủ và DHCP relay, chặn kết nối mới không được cấp quyền."""
     proto = "ipv6" if ipv6 else "ip"
     rules = []
     if ipv6:
@@ -96,7 +96,7 @@ def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
     for key, address in model['services'].items():
         host = service_v6(address) if ipv6 else address
         if site['id'] != 1:
-            continue  # Services are centralized; branch server VLANs default deny.
+            continue  # Dịch vụ đặt tập trung; VLAN máy chủ chi nhánh mặc định bị chặn.
         if key == 'infrastructure':
             if not ipv6:
                 rules += [f"permit {transport} host {host} host {model['upstream_dns']} eq 53" for transport in ('udp', 'tcp')]
@@ -121,7 +121,7 @@ def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
                         rules += [f"permit tcp host {host} eq 5061 {dest} established", f"permit udp host {host} eq 5061 {dest}", f"permit udp host {host} range 16384 32767 {dest} range 16384 32767"]
                     else:
                         rules += [f"permit udp host {host} range 5246 5247 {dest} range 5246 5247"]
-    # Admin-originated SSH/HTTPS/ICMP diagnostics need a return path from server VLANs.
+    # Chẩn đoán SSH/HTTPS/ICMP từ máy quản trị cần đường phản hồi từ VLAN máy chủ.
     source = f"2001:db8:{site['id']}:90::/64" if ipv6 else ipv4_match(site['subnets'][90])
     admin = model['admin_v6'] if ipv6 else model['admin']
     rules += [f"permit tcp {source} host {admin} established", f"permit {'icmp' if ipv6 else 'icmp'} {source} host {admin} echo-reply"]
@@ -129,7 +129,7 @@ def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
 
 
 def segmentation(site: dict, model: dict) -> list[str]:
-    """Attach IPv4 and IPv6 ingress policies to every user and server SVI."""
+    """Gắn chính sách IPv4 và IPv6 chiều vào cho mọi SVI máy trạm và máy chủ."""
     lines = []
     for vlan in site['subnets']:
         for v6 in (False, True):
@@ -141,7 +141,7 @@ def segmentation(site: dict, model: dict) -> list[str]:
 
 
 def layer2(profile: dict, site: dict, hostname: str) -> list[str]:
-    """Protect DHCP client VLANs and host ports while preserving static service ports."""
+    """Bảo vệ VLAN DHCP và cổng máy trạm, giữ hoạt động của cổng dịch vụ IP tĩnh."""
     vlans = ','.join(str(v) for v in site['subnets'] if v not in (90, 99))
     lines = ["ip dhcp snooping", f"ip dhcp snooping vlan {vlans}", "no ip dhcp snooping information option",
              f"ip arp inspection vlan {vlans}", "vlan 999", " name BLACKHOLE", "exit"]
@@ -153,7 +153,7 @@ def layer2(profile: dict, site: dict, hostname: str) -> list[str]:
                   " switchport port-security maximum 2", " switchport port-security mac-address sticky",
                   " switchport port-security violation restrict", " ip dhcp snooping limit rate 15"]
         if hostname == 'HCMC-ACC-SW01' and vlan == 90:
-            lines += [" ip dhcp snooping trust"]  # The only authorized DHCP server-facing port.
+            lines += [" ip dhcp snooping trust"]  # Cổng duy nhất nối máy chủ DHCP được cấp quyền.
         lines += ["exit"]
     for port in profile['unused']:
         lines += [f"interface {port}", " switchport mode access", " switchport access vlan 999", " shutdown", "exit"]
@@ -161,7 +161,7 @@ def layer2(profile: dict, site: dict, hostname: str) -> list[str]:
 
 
 def qos(profile: dict, model: dict) -> list[str]:
-    """Mark authorized voice/video sources and shape WAN egress with bounded LLQ."""
+    """Đánh dấu nguồn thoại/video hợp lệ và điều tiết WAN với hàng đợi LLQ giới hạn."""
     lines = []
     for kind, vlan, port_range in (('VOICE', 80, '16384 32767'), ('VIDEO', 20, '5004 5005')):
         lines += [f"ip access-list extended M3-MARK-{kind}"]
@@ -190,7 +190,7 @@ def qos(profile: dict, model: dict) -> list[str]:
 
 
 def edge_security(profile: dict, model: dict) -> list[str]:
-    """Build IPv4 stateful Internet access, peer control exceptions and route-aware PAT."""
+    """Tạo kiểm tra trạng thái IPv4, ngoại lệ điều khiển và PAT theo đường định tuyến."""
     lines = ["ip access-list extended M3-NAT"]
     for site in model['sites'].values():
         source = ipv4_match(f"10.{site['id']}.0.0/16")
@@ -215,7 +215,7 @@ def edge_security(profile: dict, model: dict) -> list[str]:
               " exit", " class class-default", "  drop log", " exit", "exit", "zone-pair security M3-IN-OUT source INSIDE destination OUTSIDE",
               " service-policy type inspect M3-INSIDE-OUTSIDE", "exit",
               "zone-pair security M3-OUT-SELF source OUTSIDE destination self", " service-policy type inspect M3-OUTSIDE-SELF", "exit",
-              # The lab does not implement a validated IPv6 Internet firewall/ISP route yet.
+              # Lab chưa có firewall và đường ISP IPv6 Internet đã được kiểm chứng.
               "ipv6 access-list M3-WAN6-CLOSED", " deny ipv6 any any log", "exit"]
     for number, port in enumerate(profile['wan'], 1):
         lines += [f"route-map M3-PAT-{number} permit 10", " match ip address M3-NAT", f" match interface {port}", "exit",
@@ -228,11 +228,11 @@ def edge_security(profile: dict, model: dict) -> list[str]:
 
 
 def render_device(device: Device, model: dict) -> str:
-    """Compose one reviewed overlay without replacing another member's routing baseline."""
+    """Ghép cấu hình bổ sung cho một thiết bị dựa trên cấu hình nền của các thành viên."""
     site = model['sites'][device.site]
-    lines = [f"! Member 3 overlay: {device.hostname}", "! Apply AFTER Member 1/2 topology, routing and local SSH bootstrap.",
-             "! Generated by Automation/render_security.py; NOT an exported or lab-verified startup-config.",
-             "! First apply to a clean lab; ACL updates require controlled replacement, not blind append."]
+    lines = [f"! Cấu hình bổ sung của TV3: {device.hostname}", "! Áp dụng SAU khi TV1/TV2 hoàn thành topology, định tuyến và thiết lập SSH ban đầu.",
+             "! Sinh bởi Automation/render_security.py; chưa phải startup-config xuất từ lab đã kiểm chứng.",
+             "! Áp dụng lần đầu trên lab sạch; cập nhật ACL bằng thay thế có kiểm soát, tránh nối luật tùy tiện."]
     lines += management(model)
     if device.hostname in model['switches']:
         lines += layer2(model['switches'][device.hostname], site, device.hostname)
@@ -245,7 +245,7 @@ def render_device(device: Device, model: dict) -> str:
 
 
 def main() -> int:
-    """Generate overlays or fail when checked-in files differ from the security model."""
+    """Sinh cấu hình hoặc báo lỗi khi tệp đã lưu khác mô hình bảo mật."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()

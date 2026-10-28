@@ -1,4 +1,4 @@
-"""Offline behavioral tests; no lab result is inferred from mocked SSH sessions."""
+"""Kiểm thử hành vi ngoại tuyến; phiên SSH giả lập không chứng minh kết quả lab."""
 import ast
 import contextlib
 import io
@@ -18,7 +18,7 @@ import traffic_probe as probe
 
 class ProvisionTests(unittest.TestCase):
     def setUp(self):
-        """Prepare real payloads and isolated local output directories."""
+        """Chuẩn bị dữ liệu cấu hình và thư mục đầu ra riêng cho kiểm thử."""
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
@@ -31,7 +31,7 @@ class ProvisionTests(unittest.TestCase):
         self.addCleanup(app.LOGGER.removeHandler, handler)
 
     def connection(self, compliant=False):
-        """Return a fake IOS session with independent readback state and persistence tracking."""
+        """Tạo phiên IOS giả lập có trạng thái đọc lại và theo dõi thao tác lưu độc lập."""
         conn = Mock()
         conn.running = ''
         conn.vlans = {}
@@ -40,7 +40,7 @@ class ProvisionTests(unittest.TestCase):
             conn.vlans = {v.id: v.name for v in self.payload.vlans}
 
         def show(command):
-            """Expose fake operational state for the tested IOS show commands."""
+            """Trả trạng thái vận hành giả lập cho các lệnh show trong kiểm thử."""
             if command == 'show running-config':
                 return conn.running
             if command == 'show vlan brief':
@@ -48,7 +48,7 @@ class ProvisionTests(unittest.TestCase):
             return 'GigabitEthernet0/0 10.1.254.1 YES manual up up'
 
         def configure(commands, **kwargs):
-            """Apply fake global and VLAN commands without using the planner to compute state."""
+            """Áp dụng lệnh toàn cục và VLAN giả lập độc lập với bộ lập kế hoạch."""
             vlan = None
             for line in commands:
                 if line.startswith('vlan '):
@@ -65,17 +65,17 @@ class ProvisionTests(unittest.TestCase):
         return conn
 
     def process(self, conn, **options):
-        """Run one device with actual backup writes and a mocked SSH transport."""
+        """Chạy một thiết bị với sao lưu thật và kết nối SSH giả lập."""
         defaults = dict(mode='all', dry_run=False, timeout=1)
         defaults.update(options)
         with patch.object(app, 'connect', return_value=conn), patch.object(app, 'BACKUP_DIR', self.root):
-            # build_backup_path has a default bound at import, so override its directory explicitly.
+            # Thư mục mặc định của build_backup_path được gắn khi import nên cần ghi đè rõ ràng.
             original = app.build_backup_path
             with patch.object(app, 'build_backup_path', side_effect=lambda name: original(name, self.root)):
                 return app.process_device(self.device, self.creds, self.payload, **defaults)
 
     def test_input_files_and_scope(self):
-        """Load all eleven devices and reject unknown hostnames and empty intersections."""
+        """Đọc đủ mười một thiết bị, từ chối tên không tồn tại và giao phạm vi rỗng."""
         self.assertEqual(len(self.devices), 11)
         with self.assertRaises(ValueError):
             app.select_devices(self.devices, ['typo'], [])
@@ -83,14 +83,14 @@ class ProvisionTests(unittest.TestCase):
             app.select_devices(self.devices, [self.device.hostname], ['edge-router'])
 
     def test_inventory_rejects_unsafe_values(self):
-        """Reject path traversal, duplicate IPs and boolean SSH ports before connecting."""
+        """Từ chối đường dẫn vượt thư mục, IP trùng và cổng SSH kiểu boolean."""
         for devices in ([app.Device('../escape', '10.0.0.1')], [app.Device('a', '10.0.0.1', port=True)],
                         [app.Device('a', '10.0.0.1'), app.Device('b', '10.0.0.1')]):
             with self.subTest(devices=devices), self.assertRaises(ValueError):
                 app.validate_inventory(devices)
 
     def test_payload_rejects_injection_and_duplicates(self):
-        """Reject command injection, duplicate IDs and reserved VLANs in external payloads."""
+        """Từ chối chèn lệnh, mã VLAN trùng và VLAN dành riêng trong dữ liệu đầu vào."""
         for value in ('baseline: {domain_name: "tvi.lab\\nreload"}',
                       'vlans: [{id: 1002, name: X}]',
                       'vlans: [{id: 10, name: X}]\nvlans_extended: [{id: 10, name: Y}]',
@@ -103,7 +103,7 @@ class ProvisionTests(unittest.TestCase):
                 app.load_payload(path)
 
     def test_ios_normalization_and_exact_banner(self):
-        """Accept IOS aliases and multiline delimiters but reject banner substrings."""
+        """Chấp nhận cách viết tương đương của IOS nhưng không khớp một phần MOTD."""
         running = 'ip domain-name tvi.lab\nlogging 10.1.160.10\nbanner motd ^C\nHello TVI\n^C\n'
         desired = ['ip domain name tvi.lab', 'logging host 10.1.160.10', 'logging trap informational', 'banner motd ^Hello TVI^']
         self.assertEqual(app.find_missing_lines(running, desired), [])
@@ -111,11 +111,11 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(app.find_missing_lines(' description ntp server 10.1.160.10', ['ntp server 10.1.160.10']), ['ntp server 10.1.160.10'])
 
     def test_vlan_rename_is_required(self):
-        """Treat an existing VLAN with the wrong case-sensitive name as noncompliant."""
+        """Xem VLAN khác tên hoặc khác chữ hoa thường là chưa đáp ứng cấu hình."""
         self.assertEqual(app.find_missing_vlans({10: 'wrong'}, [app.Vlan(10, 'EXEC_FINANCE')]), [app.Vlan(10, 'EXEC_FINANCE')])
 
     def test_backup_names_survive_repeated_clock_value(self):
-        """Keep before/after backup paths distinct even when the OS clock repeats."""
+        """Bảo đảm tên sao lưu trước và sau khác nhau ngay cả khi đồng hồ lặp giá trị."""
         with patch.object(app, 'datetime') as clock:
             clock.now.return_value.strftime.return_value = '20261028_120000_000000Z'
             first = app.build_backup_path('HCMC-CORE-SW01', self.root)
@@ -124,7 +124,7 @@ class ProvisionTests(unittest.TestCase):
         self.assertTrue(first.name.endswith('_backup.cfg'))
 
     def test_success_second_run_and_backups(self):
-        """Verify one successful push, two captures per run and no second-run changes."""
+        """Kiểm tra một lần áp dụng, hai bản sao mỗi lượt và không sửa ở lượt thứ hai."""
         conn = self.connection()
         first = self.process(conn)
         self.assertEqual(first.status, app.Status.OK)
@@ -141,7 +141,7 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(conn.disconnect.call_count, 2)
 
     def test_dry_run_never_changes_or_saves(self):
-        """Capture both states during dry-run without sending any configuration command."""
+        """Sao lưu hai trạng thái khi chạy thử mà không gửi lệnh cấu hình."""
         conn = self.connection()
         result = self.process(conn, dry_run=True)
         self.assertEqual(result.status, app.Status.DRY_RUN, result.detail)
@@ -150,7 +150,7 @@ class ProvisionTests(unittest.TestCase):
         conn.save_config.assert_not_called()
 
     def test_backup_mode_is_read_only(self):
-        """Capture one backup without VLAN queries, configuration or startup writes."""
+        """Chỉ sao lưu một lần, không truy vấn VLAN hoặc ghi cấu hình."""
         conn = self.connection()
         result = self.process(conn, mode='backup')
         self.assertEqual(result.status, app.Status.OK)
@@ -159,7 +159,7 @@ class ProvisionTests(unittest.TestCase):
         self.assertNotIn(unittest.mock.call('show vlan brief'), conn.send_command.call_args_list)
 
     def test_failed_verification_does_not_save(self):
-        """Preserve failed-change evidence and avoid persisting a rejected desired state."""
+        """Giữ bằng chứng thay đổi thất bại và không lưu trạng thái chưa đạt yêu cầu."""
         conn = self.connection()
         conn.send_config_set.side_effect = None
         conn.send_config_set.return_value = 'accepted but unchanged'
@@ -172,7 +172,7 @@ class ProvisionTests(unittest.TestCase):
         conn.disconnect.assert_called_once()
 
     def test_ios_error_stops_before_save(self):
-        """Detect an IOS invalid-input response instead of recording false success."""
+        """Phát hiện lỗi cú pháp IOS để tránh báo thành công sai."""
         conn = self.connection()
         conn.send_config_set.side_effect = None
         conn.send_config_set.return_value = '% Invalid input detected at marker'
@@ -181,7 +181,7 @@ class ProvisionTests(unittest.TestCase):
         conn.save_config.assert_not_called()
 
     def test_connect_failures_continue_and_never_leak_credentials(self):
-        """Keep processing after authentication and timeout failures without secret log output."""
+        """Tiếp tục sau lỗi xác thực hoặc hết thời gian chờ và không ghi bí mật vào nhật ký."""
         stream = io.StringIO()
         handler = logging.StreamHandler(stream)
         app.LOGGER.addHandler(handler)
@@ -194,7 +194,7 @@ class ProvisionTests(unittest.TestCase):
         self.assertNotIn(self.creds.enable_secret, stream.getvalue() + repr(self.creds))
 
     def test_enable_failure_disconnects(self):
-        """Close an established SSH session when privilege escalation fails."""
+        """Đóng phiên SSH đã mở khi nâng đặc quyền thất bại."""
         conn = Mock()
         conn.check_enable_mode.return_value = False
         conn.enable.side_effect = RuntimeError('enable failed')
@@ -203,7 +203,7 @@ class ProvisionTests(unittest.TestCase):
         conn.disconnect.assert_called_once()
 
     def test_router_skips_vlan_cli_and_strict_host_keys(self):
-        """Never query a router VLAN database and require known SSH host keys."""
+        """Không truy vấn VLAN trên router và bắt buộc xác minh khóa máy chủ SSH."""
         router, conn = self.devices[0], Mock()
         app.plan_changes(conn, router, self.payload, '')
         conn.send_command.assert_not_called()
@@ -213,7 +213,7 @@ class ProvisionTests(unittest.TestCase):
         self.assertTrue(factory.call_args.kwargs['system_host_keys'])
 
     def test_parallel_result_order_and_exit_status(self):
-        """Keep inventory order and propagate a device failure to the process exit code."""
+        """Giữ thứ tự thiết bị và chuyển lỗi thiết bị thành mã thoát thất bại."""
         with patch.object(app, 'process_device', side_effect=lambda d, *args: app.DeviceResult(d.hostname, app.Status.OK)):
             results = app.run_all(self.devices, self.creds, self.payload, 'backup', False, 1, workers=3)
         self.assertEqual([r.hostname for r in results], [d.hostname for d in self.devices])
@@ -222,7 +222,7 @@ class ProvisionTests(unittest.TestCase):
             self.assertEqual(app.print_summary([app.DeviceResult('bad', app.Status.FAILED_AUTH)]), 1)
 
     def test_all_function_docstrings_are_one_line(self):
-        """Require a concise single-line docstring on every authored Python function."""
+        """Yêu cầu mọi hàm Python có docstring ngắn gọn trên một dòng."""
         for path in sorted(app.BASE_DIR.rglob('*.py')):
             tree = ast.parse(path.read_text(encoding='utf-8'))
             for node in ast.walk(tree):
@@ -234,11 +234,11 @@ class ProvisionTests(unittest.TestCase):
 
 class SecurityTests(unittest.TestCase):
     def setUp(self):
-        """Load the non-secret security model for generated-policy checks."""
+        """Đọc mô hình không chứa bí mật để kiểm tra chính sách được sinh."""
         self.model = app.read_mapping(security.MODEL_PATH)
 
     def test_subnets_match_existing_topology(self):
-        """Check every modeled SVI prefix against the original per-device topology contract."""
+        """Đối chiếu mọi tiền tố SVI với kế hoạch mạng gốc của từng thiết bị."""
         devices = app.load_inventory(app.DEFAULT_INVENTORY)
         for device in devices:
             if device.role not in ('core-switch', 'branch-l3-switch'):
@@ -249,7 +249,7 @@ class SecurityTests(unittest.TestCase):
                 self.assertIn(cidr, text)
 
     def test_overlay_boundaries(self):
-        """Require both address-family policies and avoid trusting endpoint access ports."""
+        """Yêu cầu chính sách cho cả hai họ địa chỉ và không tin cậy cổng máy trạm."""
         for device in app.load_inventory(app.DEFAULT_INVENTORY):
             text = security.render_device(device, self.model)
             self.assertIn('ipv6 access-class ACL-MGMT-VTY6 in', text)
@@ -265,7 +265,7 @@ class SecurityTests(unittest.TestCase):
             self.assertNotIn('permit gre', text)
 
     def test_guest_iot_and_finance_restrictions(self):
-        """Check permitted service exceptions precede private-network and final denials."""
+        """Kiểm tra ngoại lệ dịch vụ đứng trước luật chặn mạng riêng và luật chặn cuối."""
         site = self.model['sites']['HCMC']
         guest = security.client_acl(site, 50, self.model)
         self.assertLess(guest.index('permit udp 10.1.128.0 0.0.1.255 host 10.1.160.10 eq 53'), guest.index('deny ip 10.1.128.0 0.0.1.255 10.0.0.0 0.255.255.255 log'))
@@ -276,11 +276,11 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn('host 10.1.160.40 eq 443', corp)
 
     def evaluate_v4(self, rules, protocol, source, destination, source_port=40000, destination_port=443, established=False):
-        """Evaluate generated IPv4 ACEs with independent first-match address and port semantics."""
+        """Đánh giá ACE IPv4 độc lập theo nguyên tắc khớp địa chỉ và cổng đầu tiên."""
         aliases = {'bootpc': 68, 'bootps': 67}
 
         def address(tokens, value):
-            """Consume one IOS address expression and test a concrete packet address."""
+            """Đọc biểu thức địa chỉ IOS và đối chiếu địa chỉ gói tin cụ thể."""
             token = tokens.pop(0)
             if token == 'any':
                 return True
@@ -291,7 +291,7 @@ class SecurityTests(unittest.TestCase):
             return int(ipaddress.IPv4Address(value)) & mask == int(ipaddress.IPv4Address(token)) & mask
 
         def port(tokens, value):
-            """Consume an optional IOS source or destination port condition."""
+            """Đọc điều kiện cổng nguồn hoặc đích tùy chọn của IOS."""
             if not tokens or tokens[0] not in ('eq', 'range'):
                 return True
             op = tokens.pop(0)
@@ -308,7 +308,7 @@ class SecurityTests(unittest.TestCase):
             source_port_match = port(tokens, source_port)
             destination_match = address(tokens, destination)
             destination_port_match = port(tokens, destination_port)
-            if 'echo-reply' in tokens:  # This test evaluator supplies TCP/UDP only.
+            if 'echo-reply' in tokens:  # Bộ đánh giá kiểm thử này chỉ cung cấp gói TCP/UDP.
                 continue
             flags_match = 'established' not in tokens or established
             if all((source_match, source_port_match, destination_match, destination_port_match, flags_match)):
@@ -316,7 +316,7 @@ class SecurityTests(unittest.TestCase):
         return 'deny'
 
     def test_packets_follow_first_match_policy(self):
-        """Exercise allowed services, spoofed sources and blocked lateral flows as packets."""
+        """Kiểm tra dịch vụ được phép, giả mạo nguồn và truy cập ngang bằng gói tin mẫu."""
         site = self.model['sites']['HCMC']
         packets = [
             (50, 'udp', '0.0.0.0', '255.255.255.255', 68, 67, 'permit'),
@@ -340,7 +340,7 @@ class SecurityTests(unittest.TestCase):
                 self.assertEqual(self.evaluate_v4(security.client_acl(site, vlan, self.model), proto, src, dst, sport, dport), expected)
 
     def test_server_reply_paths(self):
-        """Allow DNS, NTP and DHCP replies without allowing a fresh server TCP session."""
+        """Cho phép phản hồi DNS, NTP và DHCP nhưng chặn phiên TCP mới từ máy chủ."""
         rules = security.server_acl(self.model['sites']['HCMC'], self.model)
         for proto, src, dst, sport, dport, ack, expected in [
             ('udp', '10.1.160.10', '10.3.64.11', 53, 40000, False, 'permit'),
@@ -358,7 +358,7 @@ class SecurityTests(unittest.TestCase):
 
 class ProbeTests(unittest.TestCase):
     def test_sender_writes_numbered_timestamped_udp(self):
-        """Verify paced probe frames contain sequence, timestamp and the requested payload size."""
+        """Kiểm tra gói đo có số thứ tự, thời gian và kích thước đúng yêu cầu."""
         sock = Mock()
         with patch.object(probe.time, 'monotonic', side_effect=[0, 0, 0, 0, 2, 2]), patch.object(probe.time, 'time_ns', return_value=1234):
             result = probe.send_probe(sock, '127.0.0.1', 16384, 1, 1, 160)
@@ -369,7 +369,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(result['packets'], 1)
 
     def test_receiver_counts_gaps_duplicates_and_foreign_sender(self):
-        """Report missing sequences and duplicates without merging two independent senders."""
+        """Đếm thiếu gói và gói trùng mà không gộp hai nguồn gửi độc lập."""
         sock = Mock()
         sock.recvfrom.side_effect = [
             (probe.HEADER.pack(0, 1000), ('127.0.0.1', 10000)),

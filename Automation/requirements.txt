@@ -1,4 +1,4 @@
-# Python 3.10+ required. Install inside a virtual environment (see README.md).
-netmiko>=4.3,<5      # SSH/CLI automation (cisco_ios driver)
-pyyaml>=6.0,<7       # inventory.yaml / payload.yaml
-# optional (stretch): napalm>=4.1   - vendor-neutral getters/config replace
+# Yêu cầu Python 3.10 trở lên; cài trong môi trường ảo (xem README.md).
+netmiko>=4.3,<5      # Tự động hóa SSH/CLI bằng trình điều khiển cisco_ios
+pyyaml>=6.0,<7       # Đọc inventory.yaml và payload.yaml
+# Mở rộng tùy chọn: napalm>=4.1 - đọc trạng thái/thay cấu hình độc lập hãng

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate paced UDP traffic and measure sequence gaps and arrival jitter in the lab."""
+"""Tạo tải UDP có điều tiết và đo thiếu số thứ tự cùng biến thiên thời gian đến trong lab."""
 import argparse
 import ipaddress
 import json
@@ -11,7 +11,7 @@ HEADER = struct.Struct('!QQ')
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse a numeric endpoint, bounded duration, datagram size and offered UDP rate."""
+    """Đọc địa chỉ IP, thời lượng, kích thước gói và tốc độ UDP hợp lệ."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('send', 'receive'))
     parser.add_argument('--host', required=True, help='destination or local bind IP')
@@ -30,7 +30,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def send_probe(sock: socket.socket, host: str, port: int, seconds: float, mbps: float, size: int) -> dict:
-    """Send numbered timestamped UDP datagrams at a paced application payload rate."""
+    """Gửi gói UDP có số thứ tự và thời gian theo tốc độ tải ứng dụng đã chọn."""
     interval = size * 8 / (mbps * 1_000_000)
     start = time.monotonic()
     deadline = start + seconds
@@ -49,7 +49,7 @@ def send_probe(sock: socket.socket, host: str, port: int, seconds: float, mbps: 
 
 
 def receive_probe(sock: socket.socket, host: str, port: int, seconds: float) -> dict:
-    """Measure one sender's unique packets, internal sequence gaps and RFC3550-style jitter."""
+    """Đo gói duy nhất, khoảng trống số thứ tự và jitter kiểu RFC3550 của một nguồn."""
     sock.bind((host, port))
     sock.settimeout(0.25)
     start = time.monotonic()
@@ -88,7 +88,7 @@ def receive_probe(sock: socket.socket, host: str, port: int, seconds: float) -> 
 
 
 def main() -> int:
-    """Run one UDP sender or receiver and print a machine-readable measurement summary."""
+    """Chạy bộ gửi hoặc nhận UDP và in kết quả đo dạng máy có thể đọc."""
     args = parse_args()
     family = socket.AF_INET6 if ipaddress.ip_address(args.host).version == 6 else socket.AF_INET
     with socket.socket(family, socket.SOCK_DGRAM) as sock:

@@ -1,4 +1,4 @@
-# Non-secret integration contract; topology/IPs follow docs/DESIGN_REFERENCE.md.
+# Quy ước tích hợp không chứa bí mật; topology/IP tuân theo docs/DESIGN_REFERENCE.md.
 services:
   infrastructure: 10.1.160.10
   iot: 10.1.160.20
