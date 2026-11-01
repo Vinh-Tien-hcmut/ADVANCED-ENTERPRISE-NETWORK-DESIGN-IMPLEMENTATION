@@ -1,0 +1,212 @@
+hostname DANANG-LOG-SW01
+no ip domain-lookup
+ip domain name tvi.lab
+service password-encryption
+vtp mode transparent
+vlan 10
+ name EXEC_FINANCE
+vlan 20
+ name RND_ENGINEERING
+vlan 30
+ name LOGISTICS_OPS
+vlan 40
+ name IOT_TRACKING
+vlan 41
+ name IOT_AGV
+vlan 42
+ name IOT_SCANNER
+vlan 43
+ name IOT_SENSOR_A
+vlan 44
+ name IOT_SENSOR_B
+vlan 45
+ name IOT_CAMERA
+vlan 50
+ name GUEST
+vlan 60
+ name CORP_STAFF
+vlan 70
+ name WLAN_INFRA
+vlan 80
+ name VOICE
+vlan 90
+ name SERVERS
+vlan 99
+ name MANAGEMENT
+vlan 998
+ name NATIVE_UNUSED
+vlan 999
+ name BLACKHOLE
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+spanning-tree vlan 10,20,30,40,41,42,43,44,45,50,60,70,80,90,99 priority 4096
+interface GigabitEthernet0/1
+ description PC-DAD-V30 eth0
+ switchport mode access
+ switchport access vlan 30
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface GigabitEthernet0/2
+ description PC-DAD-V40 eth0
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface GigabitEthernet0/3
+ description PC-DAD-V80 eth0
+ switchport mode access
+ switchport access vlan 80
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface GigabitEthernet1/0
+ description UNUSED - blackhole VLAN 999
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface GigabitEthernet1/1
+ description UNUSED - blackhole VLAN 999
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface GigabitEthernet1/2
+ description UNUSED - blackhole VLAN 999
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface GigabitEthernet1/3
+ description UNUSED - blackhole VLAN 999
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ip routing
+ipv6 unicast-routing
+interface Loopback0
+ description Router-ID / quan ly (DANANG-LOG-SW01)
+ ip address 10.3.255.11 255.255.255.255
+ ipv6 address 2001:db8:3:ff::11/128
+interface GigabitEthernet0/0
+ description D1 routed /30 to DANANG-LOG-RTR01 Gi0/2
+ no switchport
+ ip address 10.3.254.2 255.255.255.252
+ ipv6 address 2001:db8:3:fe::1/127
+ no shutdown
+interface Vlan10
+ description SVI EXEC_FINANCE (CORP-SECURE)
+ ip address 10.3.0.1 255.255.255.224
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:10::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan20
+ description SVI RND_ENGINEERING (CORP)
+ ip address 10.3.16.1 255.255.255.192
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:20::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan30
+ description SVI LOGISTICS_OPS (CORP)
+ ip address 10.3.32.1 255.255.252.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:30::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan40
+ description SVI IOT_TRACKING (IOT)
+ ip address 10.3.64.1 255.255.248.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:40::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan41
+ description SVI IOT_AGV (IOT)
+ ip address 10.3.104.1 255.255.252.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:41::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan42
+ description SVI IOT_SCANNER (IOT)
+ ip address 10.3.72.1 255.255.248.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:42::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan43
+ description SVI IOT_SENSOR_A (IOT)
+ ip address 10.3.80.1 255.255.248.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:43::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan44
+ description SVI IOT_SENSOR_B (IOT)
+ ip address 10.3.88.1 255.255.248.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:44::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan45
+ description SVI IOT_CAMERA (IOT)
+ ip address 10.3.96.1 255.255.248.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:45::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan50
+ description SVI GUEST (GUEST)
+ ip address 10.3.128.1 255.255.255.128
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:50::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan60
+ description SVI CORP_STAFF (CORP)
+ ip address 10.3.48.1 255.255.255.128
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:60::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan70
+ description SVI WLAN_INFRA (MGMT)
+ ip address 10.3.176.1 255.255.255.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:70::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan80
+ description SVI VOICE (VOICE)
+ ip address 10.3.144.1 255.255.252.0
+ ip helper-address 10.1.160.10
+ ipv6 address 2001:db8:3:80::1/64
+ ipv6 nd other-config-flag
+ ipv6 dhcp relay destination 2001:db8:1:90::10
+ no shutdown
+interface Vlan90
+ description SVI SERVERS (SERVERS)
+ ip address 10.3.160.1 255.255.255.192
+ ipv6 address 2001:db8:3:90::1/64
+ no shutdown
+interface Vlan99
+ description SVI MANAGEMENT (MGMT)
+ ip address 10.3.252.1 255.255.255.224
+ ipv6 address 2001:db8:3:99::1/64
+ no shutdown
