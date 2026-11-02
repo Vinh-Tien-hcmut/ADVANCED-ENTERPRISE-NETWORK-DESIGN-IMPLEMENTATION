@@ -27,8 +27,8 @@
 5. Nạp hai core/L3 switch có cùng policy để tránh đường dự phòng bỏ qua ACL.
    Dựng server endpoint/listener ở các IP được ghi trong security policy.
 6. Kiểm tra SSH từ .100, DHCP/DNS, allowed/denied flows, BGP/IPsec và QoS trước khi
-   `copy running-config startup-config`. Chỉ dùng NAT từ một thành viên; xóa rule
-   NAT cũ bị trùng sau khi đối chiếu, không chồng hai cơ chế dịch.
+   `copy running-config startup-config`. NAT/PAT do TV2 cấu hình; overlay TV3 chỉ cấu hình firewall và QoS,
+   không thay đổi NAT của TV2.
 7. Xuất cấu hình thực từ lab vào thư mục site, loại bỏ secrets. Giữ overlays làm
    nguồn cấu hình M3. Ghi actual/status/evidence vào matrix; không gán PASS từ unit test.
 
@@ -170,7 +170,7 @@ không thuộc Voice vẫn bị remark thành default và không chứng minh vo
 | 5–8 | M2 | OSPF/BGP/IPsec; ping cùng VLAN hoặc app được policy cho phép |
 | 8–9 | M3 | Guest DNS/Internet thành công, Guest→Corp thất bại; hit counter |
 | 9–10 | M3 | IoT→8883 thành công, IoT→Corp bị deny; snooping/DAI và MAC thứ ba |
-| 10–11 | M3 | PAT translation, ZBF session, EF/AF31 counters dưới tải chuẩn bị trước |
+| 10–11 | M3 | ZBF session, EF/AF31 counters dưới tải chuẩn bị trước |
 | 11–14 | Cả nhóm | Shut link đã chọn, đo mất gói và thời gian khôi phục, no shut/failback |
 | 14–15 | M3 | Chạy automation scoped một switch, chạy lại SKIPPED, chỉ backup/log đã lọc |
 
@@ -183,3 +183,16 @@ Giữ console và snapshot lab trước lần tích hợp. Khi mất SSH/route s
 tháo policy trên interface bị ảnh hưởng từ console rồi đối chiếu before backup.
 Nếu cần phục hồi toàn bộ, dùng quy trình restore của image từ bản startup đã biết
 hoạt động; không reload tùy tiện khi thay đổi chưa lưu của thành viên khác còn đó.
+
+## Gỡ NAT của phiên bản TV3 cũ
+
+Phiên bản hiện tại đã gỡ toàn bộ lệnh NAT/PAT khỏi trình sinh và các overlay.
+Các test Internet vẫn cần NAT/PAT do TV2 triển khai; đây là điều kiện tích hợp,
+không phải chức năng do TV3 cung cấp.
+
+Nếu đã nạp overlay TV3 cũ lên router, việc cập nhật tệp không tự xóa running-config.
+Phối hợp TV2 qua console: xác định và gỡ các lệnh `ip nat inside source route-map
+M3-PAT-* ... overload`, sau đó xóa route-map `M3-PAT-*` và ACL `M3-NAT` không còn
+được tham chiếu. Chỉ gỡ `ip nat inside`/`ip nat outside` trên cổng nếu TV2 xác nhận
+không cần chúng. Không dùng thao tác xóa NAT hàng loạt vì có thể ảnh hưởng cấu hình
+TV2. Kho mã chưa thực hiện thay đổi nào trên thiết bị lab.

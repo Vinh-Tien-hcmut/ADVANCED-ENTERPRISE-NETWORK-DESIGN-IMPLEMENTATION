@@ -17,7 +17,7 @@ Start Member 3 integration with [the runbook](docs/MEMBER3_RUNBOOK.md),
 | `Configurations/<Site>_Startup_Configs/` | one `.cfg` skeleton per device: interface plan + TODO checklist per Step; replace with exported startup-configs. `ISP_Sim_Configs/` is an extra folder for the two ISP routers | M1 HQ/L2, M2 routing, M3 security |
 | `Diagrams/` | `Physical_Topology.drawio`, `Logical_Topology.drawio` (2 pages), `IP_Schema.xlsx` (VLSM, IPv6, links, capacity checks) | M1 |
 | `Automation/` | working Netmiko baseline/VLAN provisioning, security renderer/model, UDP probe, tests, private backups/logs | M3 |
-| `Configurations/Member3_Overlays/` | generated security/QoS/PAT/ZBF additions for 11 devices; apply after M1/M2 baseline | M3 |
+| `Configurations/Member3_Overlays/` | generated security/QoS/ZBF additions for 11 devices; apply after M1/M2 baseline | M3 |
 | `Evidence/` | proof per Step + `Verification_Matrix.xlsx` (48 tests) | all |
 | `docs/` | `DESIGN_REFERENCE.md`, `TEXTBOOK_MAPPING.md`, `LAB_BRINGUP.md` (extras, not required by the brief) | all |
 

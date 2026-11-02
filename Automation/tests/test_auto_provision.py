@@ -263,6 +263,9 @@ class SecurityTests(unittest.TestCase):
                 self.assertIn('zone-member security OUTSIDE', text)
                 self.assertIn('ipv6 traffic-filter M3-WAN6-CLOSED out', text)
             self.assertNotIn('permit gre', text)
+            self.assertNotIn('ip nat ', text)
+            self.assertNotIn('M3-NAT', text)
+            self.assertNotIn('M3-PAT-', text)
 
     def test_guest_iot_and_finance_restrictions(self):
         """Kiểm tra ngoại lệ dịch vụ đứng trước luật chặn mạng riêng và luật chặn cuối."""

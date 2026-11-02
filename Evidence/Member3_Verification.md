@@ -2,6 +2,7 @@
 
 Trạng thái lab hiện tại: **NOT_RUN** cho tất cả test dưới đây. Unit tests trong
 `Automation/tests/` kiểm tra hành vi Python bằng mock, không thay thế lab evidence.
+NAT/PAT trong các điều kiện và test dưới đây do TV2 triển khai; TV3 chỉ phối hợp kiểm chứng.
 Giữ nguyên 48 test toàn nhóm trong `Verification_Matrix.xlsx`; bảng này bổ sung
 chi tiết M3 và điều chỉnh những expected result không còn phù hợp với policy.
 
