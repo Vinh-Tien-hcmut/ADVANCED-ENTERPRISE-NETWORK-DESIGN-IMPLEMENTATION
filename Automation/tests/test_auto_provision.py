@@ -4,6 +4,7 @@ import contextlib
 import io
 import ipaddress
 import logging
+import re
 import sys
 import tempfile
 import unittest
@@ -246,7 +247,9 @@ class SecurityTests(unittest.TestCase):
             source = next(p for p in (app.BASE_DIR.parent / 'Configurations').glob('*_Startup_Configs/*.cfg') if p.stem == device.hostname)
             text = source.read_text(encoding='utf-8')
             for cidr in self.model['sites'][device.site]['subnets'].values():
-                self.assertIn(cidr, text)
+                # File cấu hình viết địa chỉ dạng 'ip address A.B.C.D MASK', không phải CIDR.
+                net = ipaddress.ip_network(cidr)
+                self.assertRegex(text, rf"ip address \S+ {re.escape(str(net.netmask))}", cidr)
 
     def test_overlay_boundaries(self):
         """Yêu cầu chính sách cho cả hai họ địa chỉ và không tin cậy cổng máy trạm."""
@@ -263,6 +266,9 @@ class SecurityTests(unittest.TestCase):
                 self.assertIn('zone-member security OUTSIDE', text)
                 self.assertIn('ipv6 traffic-filter M3-WAN6-CLOSED out', text)
             self.assertNotIn('permit gre', text)
+            self.assertNotIn('ip nat ', text)
+            self.assertNotIn('M3-NAT', text)
+            self.assertNotIn('M3-PAT-', text)
 
     def test_guest_iot_and_finance_restrictions(self):
         """Kiểm tra ngoại lệ dịch vụ đứng trước luật chặn mạng riêng và luật chặn cuối."""

@@ -141,7 +141,7 @@ IPv6: `2001:db8:<site>:<vlan>::/64` (VLAN digits as hex), links `:fe::/64` split
 | Hanoi <-> Da Nang (T5, optional) | IPsec/GRE via ISP-A | 250 | peer branch aggregate only | own aggregate only |
 | EDGE-RTR01 <-> EDGE-RTR02 | Loopback0 | - | everything (next-hop-self) | everything |
 
-Timers: BGP keepalive 10 / hold 30; OSPF hello 1 / dead 3 on p2p links (EVE-NG does not signal a down link to the peer, so protocol timers decide the failover time).
+Timers: BGP keepalive 3 / hold 9 (đã chọn để failover nhanh trong demo; mặc định 60/180 quá chậm); OSPF hello 1 / dead 3 on p2p links (EVE-NG does not signal a down link to the peer, so protocol timers decide the failover time).
 
 ## 7. Zones and policy matrix (Step 7)
 The table below is the initial design. Member 3's exact service exceptions, server

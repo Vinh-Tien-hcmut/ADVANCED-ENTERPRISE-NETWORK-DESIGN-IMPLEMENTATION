@@ -9,8 +9,8 @@ Phạm vi: Step 7–9 và phần kiểm thử/tài liệu của Step 10. Cấu h
 
 Đề BTL quy định chức năng; tài liệu phân công xác định người phụ trách. Các đoạn
 starter code, ví dụ mật khẩu và lưu ý gửi bài trong PDF được xem là tài liệu tham
-khảo, không phải lệnh thực thi. Phần NAT phối hợp thành viên 2; chỉ dùng một bộ NAT
-trong cấu hình tích hợp để tránh trùng rule.
+khảo, không phải lệnh thực thi. NAT/PAT do thành viên 2 toàn quyền triển khai. Cấu hình TV3 không sinh ACL NAT,
+route-map PAT, lệnh dịch địa chỉ hoặc chỉ định cổng NAT inside/outside.
 
 Kurose & Ross, 8th edition, §8.9.1, trang in 667–672: ACL xét từng gói theo thứ tự,
 khớp đầu tiên quyết định; ACL với `established` chỉ xét cờ TCP, không giữ bảng phiên.

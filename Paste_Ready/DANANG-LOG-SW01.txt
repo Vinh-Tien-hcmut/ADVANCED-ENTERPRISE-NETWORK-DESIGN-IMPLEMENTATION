@@ -210,3 +210,53 @@ interface Vlan99
  ip address 10.3.252.1 255.255.255.224
  ipv6 address 2001:db8:3:99::1/64
  no shutdown
+router ospf 1
+ router-id 10.3.255.11
+ auto-cost reference-bandwidth 100000
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ network 10.3.0.0 0.0.255.255 area 0
+ipv6 router ospf 1
+ router-id 10.3.255.11
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+interface Loopback0
+ ipv6 ospf 1 area 0
+interface GigabitEthernet0/0
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ipv6 ospf 1 area 0
+ ipv6 ospf network point-to-point
+ ipv6 ospf hello-interval 1
+ ipv6 ospf dead-interval 3
+interface Vlan10
+ ipv6 ospf 1 area 0
+interface Vlan20
+ ipv6 ospf 1 area 0
+interface Vlan30
+ ipv6 ospf 1 area 0
+interface Vlan40
+ ipv6 ospf 1 area 0
+interface Vlan41
+ ipv6 ospf 1 area 0
+interface Vlan42
+ ipv6 ospf 1 area 0
+interface Vlan43
+ ipv6 ospf 1 area 0
+interface Vlan44
+ ipv6 ospf 1 area 0
+interface Vlan45
+ ipv6 ospf 1 area 0
+interface Vlan50
+ ipv6 ospf 1 area 0
+interface Vlan60
+ ipv6 ospf 1 area 0
+interface Vlan70
+ ipv6 ospf 1 area 0
+interface Vlan80
+ ipv6 ospf 1 area 0
+interface Vlan90
+ ipv6 ospf 1 area 0
+interface Vlan99
+ ipv6 ospf 1 area 0

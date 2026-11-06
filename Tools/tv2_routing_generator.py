@@ -160,7 +160,7 @@ class Router(_Frozen):
     @property
     def loopback_v6(self) -> IPv6Interface:
         """Loopback0 IPv6 /128, dùng cho iBGP IPv6. PHẢI khớp IP_Schema.xlsx."""
-        return IPv6Interface(f"2001:db8:{self.site_id}:ffff::{self.index}/128")
+        return IPv6Interface(f"2001:db8:{self.site_id}:ff::{self.index}/128")
 
 
 class TunnelEnd(_Frozen):
@@ -663,18 +663,18 @@ def build_topology() -> Topology:
             ),
         ],
         # Thứ tự khai báo quyết định số Tunnel1/Tunnel2 trên từng router.
-        # IPv6 tunnel dùng 2001:db8:fe::/48 riêng, KHÔNG trùng /48 của các site; đối chiếu IP_Schema.xlsx.
+        # IPv6 tunnel dùng 2001:db8:0:1::/64 (chia /127) như IP_Schema.xlsx (sheet P2P_WAN_Tunnels).
         tunnels=[
-            TunnelLink(net_v4=IPv4Network("10.0.1.0/30"), net_v6=IPv6Network("2001:db8:fe:1::/127"),
+            TunnelLink(net_v4=IPv4Network("10.0.1.0/30"), net_v6=IPv6Network("2001:db8:0:1::/127"),
                        a=TunnelEnd(router="HCMC-EDGE-RTR01", src_iface="Gi0/0"),
                        b=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/0"), local_pref=200),
-            TunnelLink(net_v4=IPv4Network("10.0.1.4/30"), net_v6=IPv6Network("2001:db8:fe:2::/127"),
+            TunnelLink(net_v4=IPv4Network("10.0.1.4/30"), net_v6=IPv6Network("2001:db8:0:1::2/127"),
                        a=TunnelEnd(router="HCMC-EDGE-RTR01", src_iface="Gi0/0"),
                        b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/0"), local_pref=200),
-            TunnelLink(net_v4=IPv4Network("10.0.1.8/30"), net_v6=IPv6Network("2001:db8:fe:3::/127"),
+            TunnelLink(net_v4=IPv4Network("10.0.1.8/30"), net_v6=IPv6Network("2001:db8:0:1::4/127"),
                        a=TunnelEnd(router="HCMC-EDGE-RTR02", src_iface="Gi0/0"),
                        b=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/1"), local_pref=100),
-            TunnelLink(net_v4=IPv4Network("10.0.1.12/30"), net_v6=IPv6Network("2001:db8:fe:4::/127"),
+            TunnelLink(net_v4=IPv4Network("10.0.1.12/30"), net_v6=IPv6Network("2001:db8:0:1::6/127"),
                        a=TunnelEnd(router="HCMC-EDGE-RTR02", src_iface="Gi0/0"),
                        b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/1"), local_pref=100),
         ],
