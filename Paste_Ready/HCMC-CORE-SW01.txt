@@ -271,3 +271,64 @@ interface Vlan99
  standby 1099 preempt delay minimum 30
  standby 1099 timers 1 3
  no shutdown
+router ospf 1
+ router-id 10.1.255.11
+ auto-cost reference-bandwidth 100000
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ no passive-interface GigabitEthernet0/1
+ no passive-interface Vlan900
+ network 10.1.0.0 0.0.255.255 area 0
+ipv6 router ospf 1
+ router-id 10.1.255.11
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ no passive-interface GigabitEthernet0/1
+ no passive-interface Vlan900
+interface Loopback0
+ ipv6 ospf 1 area 0
+interface GigabitEthernet0/0
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ipv6 ospf 1 area 0
+ ipv6 ospf network point-to-point
+ ipv6 ospf hello-interval 1
+ ipv6 ospf dead-interval 3
+interface GigabitEthernet0/1
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ipv6 ospf 1 area 0
+ ipv6 ospf network point-to-point
+ ipv6 ospf hello-interval 1
+ ipv6 ospf dead-interval 3
+interface Vlan900
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ ipv6 enable
+ ipv6 ospf 1 area 0
+ ipv6 ospf network point-to-point
+ ipv6 ospf hello-interval 1
+ ipv6 ospf dead-interval 3
+interface Vlan10
+ ipv6 ospf 1 area 0
+interface Vlan20
+ ipv6 ospf 1 area 0
+interface Vlan30
+ ipv6 ospf 1 area 0
+interface Vlan40
+ ipv6 ospf 1 area 0
+interface Vlan50
+ ipv6 ospf 1 area 0
+interface Vlan60
+ ipv6 ospf 1 area 0
+interface Vlan70
+ ipv6 ospf 1 area 0
+interface Vlan80
+ ipv6 ospf 1 area 0
+interface Vlan90
+ ipv6 ospf 1 area 0
+interface Vlan99
+ ipv6 ospf 1 area 0

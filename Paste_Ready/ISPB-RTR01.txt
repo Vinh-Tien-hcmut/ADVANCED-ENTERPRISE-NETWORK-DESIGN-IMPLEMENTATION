@@ -1,0 +1,78 @@
+! ISPB-RTR01 - mô phỏng ISP (AS64501); lab only, không NAT, không QoS.
+hostname ISPB-RTR01
+no ip domain-lookup
+service password-encryption
+ip cef
+line con 0
+ exec-timeout 0 0
+ logging synchronous
+exit
+interface Loopback0
+ ip address 192.0.2.2 255.255.255.255
+interface Loopback10
+ description Simulated Internet server
+ ip address 192.0.2.53 255.255.255.255
+interface GigabitEthernet0/0
+ description W4 to HCMC-EDGE-RTR02 Gi0/0
+ ip address 198.51.100.1 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ description W5 to HANOI-RND-RTR01 Gi0/1
+ ip address 198.51.100.5 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/2
+ description W6 to DANANG-LOG-RTR01 Gi0/1
+ ip address 198.51.100.9 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/3
+ description W7 to ISPA-RTR01 Gi0/3
+ ip address 192.0.2.254 255.255.255.252
+ no shutdown
+ip route 198.51.100.0 255.255.255.0 Null0
+ip prefix-list CUSTOMER_OUT seq 5 permit 0.0.0.0/0
+ip prefix-list PEER_OUT seq 5 permit 198.51.100.0/24
+ip prefix-list PEER_OUT seq 10 permit 192.0.2.53/32
+ip prefix-list PEER_OUT seq 15 permit 192.0.2.2/32
+ip prefix-list PEER_IN seq 5 permit 192.0.2.0/24 le 32
+ip prefix-list PEER_IN seq 10 permit 198.51.100.0/24
+ip prefix-list PEER_IN seq 15 permit 203.0.113.0/24
+route-map TO_CUSTOMER permit 10
+ match ip address prefix-list CUSTOMER_OUT
+route-map FROM_CUSTOMER deny 10
+route-map TO_PEER permit 10
+ match ip address prefix-list PEER_OUT
+route-map FROM_PEER permit 10
+ match ip address prefix-list PEER_IN
+router bgp 64501
+ bgp router-id 192.0.2.2
+ bgp log-neighbor-changes
+ timers bgp 3 9
+ neighbor 198.51.100.2 remote-as 65001
+ neighbor 198.51.100.2 description TVI customer AS65001
+ neighbor 198.51.100.6 remote-as 65002
+ neighbor 198.51.100.6 description TVI customer AS65002
+ neighbor 198.51.100.10 remote-as 65003
+ neighbor 198.51.100.10 description TVI customer AS65003
+ neighbor 192.0.2.253 remote-as 64500
+ neighbor 192.0.2.253 description peer ISP AS64500
+ address-family ipv4
+  network 198.51.100.0 mask 255.255.255.0
+  network 192.0.2.53 mask 255.255.255.255
+  network 192.0.2.2 mask 255.255.255.255
+  neighbor 198.51.100.2 activate
+  neighbor 198.51.100.2 default-originate
+  neighbor 198.51.100.2 route-map TO_CUSTOMER out
+  neighbor 198.51.100.2 route-map FROM_CUSTOMER in
+  neighbor 198.51.100.6 activate
+  neighbor 198.51.100.6 default-originate
+  neighbor 198.51.100.6 route-map TO_CUSTOMER out
+  neighbor 198.51.100.6 route-map FROM_CUSTOMER in
+  neighbor 198.51.100.10 activate
+  neighbor 198.51.100.10 default-originate
+  neighbor 198.51.100.10 route-map TO_CUSTOMER out
+  neighbor 198.51.100.10 route-map FROM_CUSTOMER in
+  neighbor 192.0.2.253 activate
+  neighbor 192.0.2.253 route-map TO_PEER out
+  neighbor 192.0.2.253 route-map FROM_PEER in
+ exit-address-family
+end

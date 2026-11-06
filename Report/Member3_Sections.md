@@ -26,9 +26,9 @@ not establish that the router observed a handshake. This distinction matters for
 server reply rules. The edge uses stateful zone inspection for TCP, UDP and ICMP
 Internet sessions, while unsolicited outside-to-inside sessions are dropped.
 
-PAT follows §4.3.3: the edge maps inside address/port tuples to its WAN address.
-Route-map interface matching selects the correct public interface under dual-ISP
-routing, and private inter-site destinations are excluded from translation.
+NAT/PAT is owned and implemented exclusively by Member 2. Member 3's renderer
+and overlays do not create NAT ACLs, PAT route maps, translation rules or NAT
+interface roles. Internet tests depend on Member 2's working NAT configuration.
 NAT is not treated as a replacement for packet filtering. Explicit self-zone
 exceptions preserve ISP eBGP and IKE/ESP from known peers. Plain GRE is not exposed
 on the underlay because GRE is transported inside IPsec.
