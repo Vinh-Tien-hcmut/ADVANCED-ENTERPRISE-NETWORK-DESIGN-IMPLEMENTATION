@@ -1,77 +1,255 @@
-<mxfile host="app.diagrams.net"><diagram id="ovl" name="Logical - overlay &amp; BGP"><mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1300" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
-<mxCell id="S1" value="&lt;b&gt;HCMC HQ site domain&lt;/b&gt;&lt;br&gt;OSPF/OSPFv3 area 0 / HSRP / VLANs 10-99&lt;br&gt;advertised in BGP: 10.1.0.0/16 + 2001:db8:1::/48" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="105" y="512" width="430" height="76" as="geometry"/></mxCell>
-<mxCell id="S2" value="&lt;b&gt;Hanoi site domain&lt;/b&gt;&lt;br&gt;OSPF area 0 / HSRP&lt;br&gt;advertised: 10.2.0.0/16 + 2001:db8:2::/48" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="650" y="512" width="240" height="76" as="geometry"/></mxCell>
-<mxCell id="S3" value="&lt;b&gt;Da Nang site domain&lt;/b&gt;&lt;br&gt;OSPF area 0 / single gateway&lt;br&gt;advertised: 10.3.0.0/16 + 2001:db8:3::/48" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1010" y="512" width="240" height="76" as="geometry"/></mxCell>
-<mxCell id="ISPA" value="&lt;b&gt;ISP-A (broadband)&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 64500 / 203.0.113.0/24&lt;/font&gt;" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="299" y="59" width="220" height="90" as="geometry"/></mxCell>
-<mxCell id="ISPB" value="&lt;b&gt;ISP-B (carrier WAN, MPLS service)&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 64501 / 198.51.100.0/24&lt;/font&gt;" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="870" y="59" width="220" height="90" as="geometry"/></mxCell>
-<mxCell id="E1" value="&lt;b&gt;HCMC-EDGE-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65001 / Lo0 10.1.255.1&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="145" y="279" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="E2" value="&lt;b&gt;HCMC-EDGE-RTR02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65001 / Lo0 10.1.255.2&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="445" y="279" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="HR" value="&lt;b&gt;HANOI-RND-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65002 / Lo0 10.2.255.1&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="745" y="279" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="DR" value="&lt;b&gt;DANANG-LOG-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65003 / Lo0 10.3.255.1&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="1105" y="279" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="oe1" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="E1" target="ISPA"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe2" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="HR" target="ISPA"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe3" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="DR" target="ISPA"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe4" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="E2" target="ISPB"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe5" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="HR" target="ISPB"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe6" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" edge="1" parent="1" source="DR" target="ISPB"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe7" value="eBGP peering 192.0.2.252/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=2;dashed=1;" edge="1" parent="1" source="ISPA" target="ISPB"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe8" value="T1 10.0.1.0/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#2E7D32;strokeWidth=3;curved=1;" edge="1" parent="1" source="E1" target="HR"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe9" value="T2 10.0.1.4/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#2E7D32;strokeWidth=3;curved=1;" edge="1" parent="1" source="E1" target="DR"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe10" value="T3 10.0.1.8/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#7B1FA2;strokeWidth=2;dashed=1;curved=1;" edge="1" parent="1" source="E2" target="HR"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe11" value="T4 10.0.1.12/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#7B1FA2;strokeWidth=2;dashed=1;curved=1;" edge="1" parent="1" source="E2" target="DR"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe12" value="T5 10.0.1.16/30 optional" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#808080;strokeWidth=1.5;dotted=1;curved=1;" edge="1" parent="1" source="HR" target="DR"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe13" value="iBGP via Lo0 + 10.1.254.16/30" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E1" target="E2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe14" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E1" target="S1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe15" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E2" target="S1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe16" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="HR" target="S2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oe17" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="DR" target="S3"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="oleg" value="Green = primary tunnels (underlay ISP-A) | purple dashed = backup tunnels (underlay ISP-B) | orange = ISP underlay: eBGP, default route in / nothing out | demarcation = edge router (TVI-ISP, OSPF-BGP)" style="text;html=1;align=left;fontSize=10;" vertex="1" parent="1"><mxGeometry x="20" y="645" width="1200" height="30" as="geometry"/></mxCell>
-</root></mxGraphModel></diagram><diagram id="sit" name="Logical - sites, VLANs, zones"><mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1300" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
-<mxCell id="sf_HCMC" value="HCMC HQ  /  OSPF area 0 + OSPFv3  /  10.1.0.0/16" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="0" y="45" width="520" height="625" as="geometry"/></mxCell>
-<mxCell id="sf_HANOI" value="Hanoi R&amp;D  /  OSPF area 0  /  10.2.0.0/16" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="545" y="45" width="455" height="509" as="geometry"/></mxCell>
-<mxCell id="sf_DANANG" value="Da Nang  /  10.3.0.0/16" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="1030" y="45" width="284" height="560" as="geometry"/></mxCell>
-<mxCell id="E1" value="&lt;b&gt;HCMC-EDGE-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="85" y="99" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="E2" value="&lt;b&gt;HCMC-EDGE-RTR02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="384" y="99" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="C1" value="&lt;b&gt;HCMC-CORE-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 110 / RSTP root&lt;/font&gt;" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="85" y="250" width="50" height="40" as="geometry"/></mxCell>
-<mxCell id="C2" value="&lt;b&gt;HCMC-CORE-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 100 / RSTP 2nd root&lt;/font&gt;" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="384" y="250" width="50" height="40" as="geometry"/></mxCell>
-<mxCell id="A1" value="&lt;b&gt;HCMC-ACC-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;snooping / DAI / port-sec&lt;/font&gt;" style="shape=mxgraph.cisco.switches.workgroup_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="85" y="409" width="50" height="22" as="geometry"/></mxCell>
-<mxCell id="A2" value="&lt;b&gt;HCMC-ACC-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;snooping / DAI / port-sec&lt;/font&gt;" style="shape=mxgraph.cisco.switches.workgroup_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="384" y="409" width="50" height="22" as="geometry"/></mxCell>
-<mxCell id="HR" value="&lt;b&gt;HANOI-RND-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="740" y="99" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="HS1" value="&lt;b&gt;HANOI-RND-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 110&lt;/font&gt;" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="620" y="250" width="50" height="40" as="geometry"/></mxCell>
-<mxCell id="HS2" value="&lt;b&gt;HANOI-RND-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 100&lt;/font&gt;" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="860" y="250" width="50" height="40" as="geometry"/></mxCell>
-<mxCell id="DR" value="&lt;b&gt;DANANG-LOG-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="1145" y="99" width="50" height="32" as="geometry"/></mxCell>
-<mxCell id="DS1" value="&lt;b&gt;DANANG-LOG-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;single gateway&lt;/font&gt;" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" vertex="1" parent="1"><mxGeometry x="1145" y="250" width="50" height="40" as="geometry"/></mxCell>
-<mxCell id="se1" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E1" target="C1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se2" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E1" target="C2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se3" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E2" target="C1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se4" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E2" target="C2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se5" value="iBGP" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="E1" target="E2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se6" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="HR" target="HS1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se7" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="HR" target="HS2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se8" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" edge="1" parent="1" source="DR" target="DS1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se9" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" edge="1" parent="1" source="C1" target="A1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se10" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" edge="1" parent="1" source="C2" target="A1"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se11" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" edge="1" parent="1" source="C1" target="A2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se12" value="" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" edge="1" parent="1" source="C2" target="A2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se13" value="Po1 LACP + VLAN 900" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=4;" edge="1" parent="1" source="C1" target="C2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="se14" value="Po1 + VLAN 900" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=4;" edge="1" parent="1" source="HS1" target="HS2"><mxGeometry relative="1" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_0" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="12" y="545" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_1" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="176" y="545" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_2" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="342" y="545" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_3" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="12" y="595" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_4" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="176" y="595" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HCMC_5" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="342" y="595" width="157" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_0" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="554" y="389" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_1" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="764" y="389" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_2" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="554" y="439" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_3" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="764" y="439" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_4" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="554" y="489" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_HANOI_5" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="764" y="489" width="202" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_0" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1037" y="389" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_1" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1172" y="389" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_2" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40-V45" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1037" y="439" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_3" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1172" y="439" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_4" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1037" y="489" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="z_DANANG_5" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" vertex="1" parent="1"><mxGeometry x="1172" y="489" width="127" height="40" as="geometry"/></mxCell>
-<mxCell id="sleg" value="Chips = trust zones enforced by inter-VLAN ACLs / zone-based firewall. Same VLAN IDs at every site; subnets differ per site (see IP_Schema.xlsx)." style="text;html=1;align=left;fontSize=10;" vertex="1" parent="1"><mxGeometry x="20" y="690" width="1200" height="30" as="geometry"/></mxCell>
-</root></mxGraphModel></diagram></mxfile>
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="ovl" name="Logical - overlay &amp; BGP">
+    <mxGraphModel dx="1825" dy="1007" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="E2" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=top;verticalAlign=bottom;align=center;outlineConnect=0;fontSize=10;labelPosition=center;labelPerimeter=1;" value="&lt;b&gt;HCMC-EDGE-RTR02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65001 / Lo0 10.1.255.2&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="445" y="279" as="geometry" />
+        </mxCell>
+        <mxCell id="S1" parent="1" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;HCMC HQ site domain&lt;/b&gt;&lt;br&gt;OSPF/OSPFv3 area 0 / HSRP / VLANs 10-99&lt;br&gt;advertised in BGP: 10.1.0.0/16 + 2001:db8:1::/48" vertex="1">
+          <mxGeometry height="76" width="430" x="105" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="S2" parent="1" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;Hanoi site domain&lt;/b&gt;&lt;br&gt;OSPF area 0 / HSRP&lt;br&gt;advertised: 10.2.0.0/16 + 2001:db8:2::/48" vertex="1">
+          <mxGeometry height="76" width="240" x="650" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="S3" parent="1" style="rounded=1;html=1;fillColor=#E8EDF7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;Da Nang site domain&lt;/b&gt;&lt;br&gt;OSPF area 0 / single gateway&lt;br&gt;advertised: 10.3.0.0/16 + 2001:db8:3::/48" vertex="1">
+          <mxGeometry height="76" width="240" x="1010" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="ISPA" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" value="&lt;b&gt;ISP-A (broadband)&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 64500 / 203.0.113.0/24&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="220" x="299" y="59" as="geometry" />
+        </mxCell>
+        <mxCell id="ISPB" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" value="&lt;b&gt;ISP-B (carrier WAN, MPLS service)&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 64501 / 198.51.100.0/24&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="220" x="870" y="59" as="geometry" />
+        </mxCell>
+        <mxCell id="E1" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=middle;verticalAlign=middle;align=right;outlineConnect=0;fontSize=10;labelPosition=left;labelPerimeter=1;" value="&lt;b&gt;HCMC-EDGE-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65001 / Lo0 10.1.255.1&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="145" y="279" as="geometry" />
+        </mxCell>
+        <mxCell id="HR" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=top;verticalAlign=bottom;align=center;outlineConnect=0;fontSize=10;labelPosition=center;labelPerimeter=1;" value="&lt;b&gt;HANOI-RND-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65002 / Lo0 10.2.255.1&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="745" y="279" as="geometry" />
+        </mxCell>
+        <mxCell id="DR" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=middle;verticalAlign=middle;align=left;outlineConnect=0;fontSize=10;labelPosition=right;labelPerimeter=1;" value="&lt;b&gt;DANANG-LOG-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;AS 65003 / Lo0 10.3.255.1&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="1105" y="279" as="geometry" />
+        </mxCell>
+        <mxCell id="oe1" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" target="ISPA" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe2" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" target="ISPA" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe3" edge="1" parent="1" source="DR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" target="ISPA" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe4" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;" target="ISPB" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe5" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.688;entryY=0.92;entryDx=0;entryDy=0;entryPerimeter=0;" target="ISPB" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe6" edge="1" parent="1" source="DR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=3;entryX=0.8;entryY=0.8;entryDx=0;entryDy=0;entryPerimeter=0;" target="ISPB" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe7" edge="1" parent="1" source="ISPA" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#D55E00;strokeWidth=2;dashed=1;" target="ISPB" value="eBGP peering 192.0.2.252/30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe9" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#2E7D32;strokeWidth=3;curved=1;" target="DR" value="T2 10.0.1.4/30">
+          <mxGeometry relative="1" x="0.023" y="36" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="330" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="oe10" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#7B1FA2;strokeWidth=2;dashed=1;curved=1;" target="HR" value="T3 10.0.1.8/30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe11" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#7B1FA2;strokeWidth=2;dashed=1;curved=1;" target="DR" value="T4 10.0.1.12/30">
+          <mxGeometry relative="1" x="0.0824" y="27" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="810" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="oe12" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#808080;strokeWidth=1.5;dotted=1;curved=1;" target="DR" value="T5 10.0.1.16/30 optional">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe13" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="E2" value="iBGP via Lo0 + 10.1.254.16/30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe14" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="S1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe15" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="S1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe16" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="S2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe17" edge="1" parent="1" source="DR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="S3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oleg" parent="1" style="text;html=1;align=left;fontSize=10;" value="Green = primary tunnels (underlay ISP-A) | purple dashed = backup tunnels (underlay ISP-B) | orange = ISP underlay: eBGP, default route in / nothing out | demarcation = edge router (TVI-ISP, OSPF-BGP)" vertex="1">
+          <mxGeometry height="30" width="1200" x="20" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="oe8" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#2E7D32;strokeWidth=3;curved=1;sourcePerimeterSpacing=-2;fixedPointSpacing=1;targetPerimeterSpacing=1;entryX=0.12;entryY=0.9;entryDx=0;entryDy=0;entryPerimeter=0;" target="HR" value="T1 10.0.1.0/30">
+          <mxGeometry relative="1" x="0.1218" y="70" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="470" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="sit" name="Logical - sites, VLANs, zones">
+    <mxGraphModel dx="912" dy="504" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sf_HCMC" parent="1" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" value="            HCMC HQ  /  OSPF area 0 + OSPFv3  /  10.1.0.0/16" vertex="1">
+          <mxGeometry height="625" width="520" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sf_HANOI" parent="1" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" value="         Hanoi R&amp;D  /  OSPF area 0  /  10.2.0.0/16" vertex="1">
+          <mxGeometry height="509" width="455" x="545" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sf_DANANG" parent="1" style="rounded=1;dashed=1;fillColor=#fafafa;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" value="     Da Nang  /  10.3.0.0/16" vertex="1">
+          <mxGeometry height="560" width="284" x="1030" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="E1" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-EDGE-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="85" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="E2" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-EDGE-RTR02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="384" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="C1" parent="1" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-CORE-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 110 / RSTP root&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="50" x="85" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="C2" parent="1" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-CORE-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 100 / RSTP 2nd root&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="50" x="384" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="A1" parent="1" style="shape=mxgraph.cisco.switches.workgroup_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-ACC-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;snooping / DAI / port-sec&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="50" x="85" y="409" as="geometry" />
+        </mxCell>
+        <mxCell id="A2" parent="1" style="shape=mxgraph.cisco.switches.workgroup_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HCMC-ACC-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;snooping / DAI / port-sec&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="50" x="384" y="409" as="geometry" />
+        </mxCell>
+        <mxCell id="HR" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HANOI-RND-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="740" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="HS1" parent="1" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HANOI-RND-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 110&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="50" x="620" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="HS2" parent="1" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;HANOI-RND-SW02&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;HSRP 100&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="50" x="860" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="DR" parent="1" style="shape=mxgraph.cisco.routers.router;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;DANANG-LOG-RTR01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;NAT / ZBF / QoS / BGP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="50" x="1145" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="DS1" parent="1" style="shape=mxgraph.cisco.switches.layer_3_switch;sketch=0;html=1;pointerEvents=1;dashed=0;fillColor=#036897;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;outlineConnect=0;fontSize=10;" value="&lt;b&gt;DANANG-LOG-SW01&lt;/b&gt;&lt;br&gt;&lt;font style=font-size:8px&gt;single gateway&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="50" x="1145" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="se1" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="C1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se2" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="C2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se3" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="C1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se4" edge="1" parent="1" source="E2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="C2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se5" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="E2" value="iBGP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se6" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="HS1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se7" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="HS2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se8" edge="1" parent="1" source="DR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="DS1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se9" edge="1" parent="1" source="C1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" target="A1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se10" edge="1" parent="1" source="C2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" target="A1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se11" edge="1" parent="1" source="C1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" target="A2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se12" edge="1" parent="1" source="C2" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=2;" target="A2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se13" edge="1" parent="1" source="C1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=4;" target="C2" value="Po1 LACP + VLAN 900">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se14" edge="1" parent="1" source="HS1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=4;" target="HS2" value="Po1 + VLAN 900">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_0" parent="1" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" vertex="1">
+          <mxGeometry height="40" width="157" x="12" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_1" parent="1" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" vertex="1">
+          <mxGeometry height="40" width="157" x="176" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_2" parent="1" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40" vertex="1">
+          <mxGeometry height="40" width="157" x="342" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_3" parent="1" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" vertex="1">
+          <mxGeometry height="40" width="157" x="12" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_4" parent="1" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" vertex="1">
+          <mxGeometry height="40" width="157" x="176" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HCMC_5" parent="1" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" vertex="1">
+          <mxGeometry height="40" width="157" x="342" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_0" parent="1" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" vertex="1">
+          <mxGeometry height="40" width="202" x="554" y="389" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_1" parent="1" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" vertex="1">
+          <mxGeometry height="40" width="202" x="764" y="389" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_2" parent="1" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40" vertex="1">
+          <mxGeometry height="40" width="202" x="554" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_3" parent="1" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" vertex="1">
+          <mxGeometry height="40" width="202" x="764" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_4" parent="1" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" vertex="1">
+          <mxGeometry height="40" width="202" x="554" y="489" as="geometry" />
+        </mxCell>
+        <mxCell id="z_HANOI_5" parent="1" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" vertex="1">
+          <mxGeometry height="40" width="202" x="764" y="489" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_0" parent="1" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" vertex="1">
+          <mxGeometry height="40" width="127" x="1037" y="389" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_1" parent="1" style="rounded=1;html=1;fillColor=#D5E8D4;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;VOICE&lt;/b&gt;&lt;br&gt;V80" vertex="1">
+          <mxGeometry height="40" width="127" x="1172" y="389" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_2" parent="1" style="rounded=1;html=1;fillColor=#FFE6CC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;IOT&lt;/b&gt;&lt;br&gt;V40-V45" vertex="1">
+          <mxGeometry height="40" width="127" x="1037" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_3" parent="1" style="rounded=1;html=1;fillColor=#F8CECC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;GUEST&lt;/b&gt;&lt;br&gt;V50" vertex="1">
+          <mxGeometry height="40" width="127" x="1172" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_4" parent="1" style="rounded=1;html=1;fillColor=#E1D5E7;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;SERVERS&lt;/b&gt;&lt;br&gt;V90" vertex="1">
+          <mxGeometry height="40" width="127" x="1037" y="489" as="geometry" />
+        </mxCell>
+        <mxCell id="z_DANANG_5" parent="1" style="rounded=1;html=1;fillColor=#E6E6E6;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;MGMT&lt;/b&gt;&lt;br&gt;V99 V70" vertex="1">
+          <mxGeometry height="40" width="127" x="1172" y="489" as="geometry" />
+        </mxCell>
+        <mxCell id="sleg" parent="1" style="text;html=1;align=left;fontSize=10;" value="Chips = trust zones enforced by inter-VLAN ACLs / zone-based firewall. Same VLAN IDs at every site; subnets differ per site (see IP_Schema.xlsx)." vertex="1">
+          <mxGeometry height="30" width="1200" x="20" y="690" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
