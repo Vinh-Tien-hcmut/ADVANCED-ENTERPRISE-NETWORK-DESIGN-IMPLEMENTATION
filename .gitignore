@@ -8,3 +8,10 @@ Automation/logs/*
 !Automation/logs/.gitkeep
 Evidence/raw/
 .env
+
+# --- Temp AI Helper Scripts ---
+Tools/make_txt.py
+Tools/make_zip.py
+Tools/repo_inspector.py
+TVI_Config_Skeletons_Text.txt
+TVI_Config_Skeletons.zip
