@@ -190,8 +190,15 @@ def qos(profile: dict, model: dict) -> list[str]:
 
 
 def edge_security(profile: dict, model: dict) -> list[str]:
-    """Tạo firewall trạng thái IPv4 và ngoại lệ điều khiển; NAT do TV2 phụ trách."""
-    lines = ["zone security INSIDE", "exit", "zone security OUTSIDE", "exit", "ip access-list extended M3-WAN-SELF"]
+    """Tạo kiểm tra trạng thái IPv4, ngoại lệ điều khiển và PAT theo đường định tuyến."""
+    lines = ["ip access-list extended M3-NAT"]
+    for site in model['sites'].values():
+        source = ipv4_match(f"10.{site['id']}.0.0/16")
+        for other in model['sites'].values():
+            destination = ipv4_match('10.{}.0.0/16'.format(other['id']))
+            lines += [f" deny ip {source} {destination}"]
+        lines += [f" permit ip {source} any"]
+    lines += ["exit", "zone security INSIDE", "exit", "zone security OUTSIDE", "exit", "ip access-list extended M3-WAN-SELF"]
     for wan in profile['wan'].values():
         local, peer = wan['local'], wan['peer']
         lines += [f" permit tcp host {peer} host {local} eq bgp", f" permit tcp host {peer} eq bgp host {local} established"]
@@ -210,11 +217,13 @@ def edge_security(profile: dict, model: dict) -> list[str]:
               "zone-pair security M3-OUT-SELF source OUTSIDE destination self", " service-policy type inspect M3-OUTSIDE-SELF", "exit",
               # Lab chưa có firewall và đường ISP IPv6 Internet đã được kiểm chứng.
               "ipv6 access-list M3-WAN6-CLOSED", " deny ipv6 any any log", "exit"]
-    for port in profile['wan']:
-        lines += [f"interface {port}", " zone-member security OUTSIDE",
+    for number, port in enumerate(profile['wan'], 1):
+        lines += [f"route-map M3-PAT-{number} permit 10", " match ip address M3-NAT", f" match interface {port}", "exit",
+                  f"ip nat inside source route-map M3-PAT-{number} interface {port} overload",
+                  f"interface {port}", " ip nat outside", " zone-member security OUTSIDE",
                   " ipv6 traffic-filter M3-WAN6-CLOSED in", " ipv6 traffic-filter M3-WAN6-CLOSED out", "exit"]
     for port in profile['lan'] + profile['tunnels']:
-        lines += [f"interface {port}", " zone-member security INSIDE", "exit"]
+        lines += [f"interface {port}", " ip nat inside", " zone-member security INSIDE", "exit"]
     return lines
 
 
