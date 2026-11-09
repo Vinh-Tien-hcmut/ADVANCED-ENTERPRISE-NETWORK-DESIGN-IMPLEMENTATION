@@ -86,6 +86,7 @@ class ProvisionTests(unittest.TestCase):
     def test_inventory_rejects_unsafe_values(self):
         """Từ chối đường dẫn vượt thư mục, IP trùng và cổng SSH kiểu boolean."""
         for devices in ([app.Device('../escape', '10.0.0.1')], [app.Device('a', '10.0.0.1', port=True)],
+                        [app.Device('a', 1234)], [app.Device('a', True)],
                         [app.Device('a', '10.0.0.1'), app.Device('b', '10.0.0.1')]):
             with self.subTest(devices=devices), self.assertRaises(ValueError):
                 app.validate_inventory(devices)
@@ -181,6 +182,19 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(result.status, app.Status.FAILED_OTHER)
         conn.save_config.assert_not_called()
 
+    def test_ios_authorization_and_command_rejection_never_save(self):
+        """Không báo OK hoặc lưu startup khi IOS từ chối quyền hay lệnh cấu hình."""
+        for output in ('% Authorization failed.', '% Command rejected: unsupported operation',
+                       '% Unrecognized command', '% Unknown command', '% Failure applying configuration'):
+            with self.subTest(output=output):
+                conn = self.connection()
+                conn.send_config_set.side_effect = None
+                conn.send_config_set.return_value = output
+                result = self.process(conn)
+                self.assertEqual(result.status, app.Status.FAILED_OTHER)
+                conn.save_config.assert_not_called()
+                self.assertEqual(len(result.backups), 2)
+
     def test_connect_failures_continue_and_never_leak_credentials(self):
         """Tiếp tục sau lỗi xác thực hoặc hết thời gian chờ và không ghi bí mật vào nhật ký."""
         stream = io.StringIO()
@@ -247,10 +261,18 @@ class SecurityTests(unittest.TestCase):
                 continue
             source = next(p for p in (app.BASE_DIR.parent / 'Configurations').glob('*_Startup_Configs/*.cfg') if p.stem == device.hostname)
             text = source.read_text(encoding='utf-8')
-            for cidr in self.model['sites'][device.site]['subnets'].values():
-                # File cấu hình viết địa chỉ dạng 'ip address A.B.C.D MASK', không phải CIDR.
-                net = ipaddress.ip_network(cidr)
-                self.assertRegex(text, rf"ip address \S+ {re.escape(str(net.netmask))}", cidr)
+            for vlan, cidr in self.model['sites'][device.site]['subnets'].items():
+                match = re.search(rf'(?m)^interface Vlan{vlan}\n((?:[ \t].*\n|!.*\n)*)', text)
+                self.assertIsNotNone(match, f'{device.hostname}: missing Vlan{vlan}')
+                address = re.search(r'(?m)^ ip address (\S+) (\S+)$', match[1])
+                self.assertIsNotNone(address, f'{device.hostname}: missing IPv4 on Vlan{vlan}')
+                self.assertEqual(ipaddress.IPv4Interface(f'{address[1]}/{address[2]}').network,
+                                 ipaddress.IPv4Network(cidr), f'{device.hostname}: Vlan{vlan}')
+                site_id = self.model['sites'][device.site]['id']
+                address6 = re.search(r'(?m)^ ipv6 address (\S+)$', match[1])
+                self.assertIsNotNone(address6, f'{device.hostname}: missing IPv6 on Vlan{vlan}')
+                self.assertEqual(ipaddress.IPv6Interface(address6[1]).network,
+                                 ipaddress.IPv6Network(f'2001:db8:{site_id}:{vlan}::/64'))
 
     def test_overlay_boundaries(self):
         """Yêu cầu chính sách cho cả hai họ địa chỉ và không tin cậy cổng máy trạm."""
@@ -281,6 +303,52 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn('permit ip 10.1.64.0 0.0.7.255 any', iot)
         corp = '\n'.join(security.client_acl(site, 20, self.model))
         self.assertNotIn('host 10.1.160.40 eq 443', corp)
+
+    def test_dhcpv6_client_and_relay_reply_paths(self):
+        """Giữ đường DHCPv6 qua relay cho mọi VLAN động mà không mở cổng server khác."""
+        replies = security.server_acl(self.model['sites']['HCMC'], self.model, True)
+        for site in self.model['sites'].values():
+            for vlan in site['subnets']:
+                if vlan in (90, 99):
+                    continue
+                source = f"2001:db8:{site['id']}:{vlan}::/64"
+                rules = security.client_acl(site, vlan, self.model, True)
+                self.assertIn(f'permit udp {source} eq 546 ff02::1:2/128 eq 547', rules)
+                self.assertIn(f'permit udp {source} eq 546 host 2001:db8:1:90::10 eq 547', rules)
+            destination = f"2001:db8:{site['id']}::/48"
+            for port in (546, 547):
+                self.assertIn(f'permit udp host 2001:db8:1:90::10 eq 547 {destination} eq {port}', replies)
+        self.assertEqual(replies[-1], 'deny ipv6 any any log')
+        self.assertNotIn('permit udp any any', replies)
+
+    def test_management_switch_services_keep_admin_restriction(self):
+        """Thiết bị VLAN 99 dùng NTP/syslog/RADIUS tới máy chủ hạ tầng nhưng không được SSH ngang hoặc ra Internet."""
+        rules = security.client_acl(self.model['sites']['HCMC'], 99, self.model)
+        services = [('udp', 123), ('udp', 514)]
+        if security.feature(self.model, 'radius'):
+            services += [('udp', 1812), ('udp', 1813)]
+        for source in ('10.1.252.21', '10.1.252.22'):
+            for protocol, port in services:
+                self.assertEqual(self.evaluate_v4(rules, protocol, source, '10.1.160.10', destination_port=port), 'permit')
+            for destination, port in (('10.2.255.1', 22), ('192.0.2.80', 443), ('10.1.160.40', 443)):
+                self.assertEqual(self.evaluate_v4(rules, 'tcp', source, destination, destination_port=port), 'deny')
+
+    def test_lacp_member_trust_matches_channel_and_topology(self):
+        """Đồng bộ DAI trust trên Po1 và đúng cổng LACP; cổng người dùng vẫn không trust."""
+        for device in app.load_inventory(app.DEFAULT_INVENTORY):
+            profile = self.model['switches'].get(device.hostname, {})
+            if 'Port-channel1' not in profile.get('trusted', []):
+                continue
+            startup = next((app.BASE_DIR.parent / 'Configurations').glob(f'*_Startup_Configs/{device.hostname}.cfg')).read_text(encoding='utf-8')
+            text = security.render_device(device, self.model)
+            for port in ['Port-channel1'] + profile['trusted_members']:
+                # Có thể có thêm dòng IPv6 FHS (raguard/dhcp guard) trước 'exit' khi bật features.ipv6_fhs.
+                self.assertIn(f'interface {port}\n ip dhcp snooping trust\n ip arp inspection trust\n', text)
+                if port != 'Port-channel1':
+                    block = startup.split(f'\ninterface {port}\n', 1)[1].split('\ninterface ', 1)[0]
+                    self.assertIn(' channel-group 1 mode active', block)
+            for port in profile['access']:
+                self.assertNotIn(f'interface {port}\n ip dhcp snooping trust', text)
 
     def evaluate_v4(self, rules, protocol, source, destination, source_port=40000, destination_port=443, established=False):
         """Đánh giá ACE IPv4 độc lập theo nguyên tắc khớp địa chỉ và cổng đầu tiên."""
