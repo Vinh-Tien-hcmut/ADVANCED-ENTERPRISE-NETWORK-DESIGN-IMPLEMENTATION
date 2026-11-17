@@ -1,0 +1,14 @@
+2026-11-17 15:11:29,902 INFO HCMC-EDGE-RTR01 SKIPPED already compliant
+2026-11-17 15:11:55,822 INFO HCMC-CORE-SW01 SKIPPED already compliant
+2026-11-17 15:12:03,095 INFO HCMC-ACC-SW01 SKIPPED already compliant
+2026-11-17 15:12:10,642 INFO HCMC-ACC-SW02 SKIPPED already compliant
+2026-11-17 15:12:22,189 INFO HANOI-RND-RTR01 SKIPPED already compliant
+2026-11-17 15:12:36,412 INFO HANOI-RND-SW01 SKIPPED already compliant
+2026-11-17 15:12:36,452 INFO SUMMARY devices=6 failed=0
+HOSTNAME                 STATUS           DETAIL
+HCMC-EDGE-RTR01          SKIPPED          already compliant
+HCMC-CORE-SW01           SKIPPED          already compliant
+HCMC-ACC-SW01            SKIPPED          already compliant
+HCMC-ACC-SW02            SKIPPED          already compliant
+HANOI-RND-RTR01          SKIPPED          already compliant
+HANOI-RND-SW01           SKIPPED          already compliant

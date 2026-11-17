@@ -1,0 +1,6 @@
+2026-11-17 15:16:24,139 INFO HCMC-EDGE-RTR01 SKIPPED already compliant
+2026-11-17 15:16:24,176 ERROR HCMC-CORE-SW02 FAILED_TIMEOUT SSH connect/read timeout
+2026-11-17 15:16:24,178 INFO SUMMARY devices=2 failed=1
+HOSTNAME                 STATUS           DETAIL
+HCMC-EDGE-RTR01          SKIPPED          already compliant
+HCMC-CORE-SW02           FAILED_TIMEOUT   SSH connect/read timeout
