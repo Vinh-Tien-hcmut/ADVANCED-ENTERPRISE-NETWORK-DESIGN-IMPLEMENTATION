@@ -28,7 +28,9 @@ def management(model: dict) -> list[str]:
     return ["ip domain name tvi.lab", "ip ssh version 2", "ip ssh time-out 30", "ip ssh authentication-retries 2",
             "no ip http server", "no ip http secure-server", "no snmp-server", "no service pad",
             "service timestamps log datetime msec", "service timestamps debug datetime msec", "aaa new-model",
-            "aaa authentication login default local", "ntp server 10.1.160.10", "logging host 10.1.160.10",
+            "aaa authentication login default local",
+            # Không có enable secret: user privilege 15 phải vào thẳng '#' khi đăng nhập SSH/console.
+            "aaa authorization exec default local", "ntp server 10.1.160.10", "logging host 10.1.160.10",
             "logging trap informational", "banner motd ^Unauthorized access to TVI Corporate Infrastructure is prohibited.^",
             "ip access-list standard ACL-MGMT-VTY", f" permit host {model['admin']}", " deny any log", "exit",
             "ipv6 access-list ACL-MGMT-VTY6", f" permit ipv6 host {model['admin_v6']} any", " deny ipv6 any any log", "exit",
@@ -48,7 +50,7 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
     rules = []
     if ipv6:
         # Chỉ mở ngoại lệ ND/RS cần thiết, không cho phép toàn bộ ICMPv6 vượt chính sách cách ly.
-        rules += ["permit icmp any any nd-ns", "permit icmp any any nd-na", "permit icmp any ff02::2 router-solicitation",
+        rules += ["permit icmp any any nd-ns", "permit icmp any any nd-na", "permit icmp any ff02::2/128 router-solicitation",
                   "permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547",
                   "permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029"]
     else:
@@ -62,6 +64,9 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
             rules.append(f"permit {proto} {source} host {svc['infrastructure']} eq {port}")
     else:
         rules += [f"permit tcp {source} host {admin} established", f"permit icmp {source} host {admin} echo-reply"]
+        if not ipv6:
+            # Trả lời DHCP tới giaddr của switch HSRP còn lại có thể đi vòng vào SVI này qua L2.
+            rules += [f"permit udp host {svc['infrastructure']} eq bootps {source} eq bootps"]
         for proto, port in (("udp", 53), ("tcp", 53), ("udp", 123)):
             rules.append(f"permit {proto} {source} host {svc['infrastructure']} eq {port}")
         if vlan in (10, 20, 30, 60):
@@ -202,7 +207,9 @@ def edge_security(profile: dict, model: dict) -> list[str]:
             for port in (500, 4500):
                 lines += [f" permit udp host {vpn_peer} eq {port} host {local} eq {port}"]
             lines += [f" permit esp host {vpn_peer} host {local}"]
-        lines += [f" permit icmp any host {local} unreachable", f" permit icmp any host {local} time-exceeded"]
+        # self->OUTSIDE không inspect nên echo-reply của ping do router phát phải được mở tường minh.
+        lines += [f" permit icmp any host {local} unreachable", f" permit icmp any host {local} time-exceeded",
+                  f" permit icmp any host {local} echo-reply"]
     lines += ["exit", "class-map type inspect match-any M3-SELF-CONTROL", " match access-group name M3-WAN-SELF", "exit",
               "policy-map type inspect M3-OUTSIDE-SELF", " class type inspect M3-SELF-CONTROL", "  pass",
               " exit", " class class-default", "  drop log", " exit", "exit", "class-map type inspect match-any M3-INTERNET",

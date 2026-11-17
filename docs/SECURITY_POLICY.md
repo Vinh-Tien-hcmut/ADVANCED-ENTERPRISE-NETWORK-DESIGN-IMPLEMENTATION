@@ -61,6 +61,7 @@ ND/HSRP link-local, nguồn phải thuộc đúng subnet VLAN; cuối ACL luôn 
 | Client/server | Admin .100 | TCP ACK/RST, ICMP echo-reply | Permit | Đường trả lời chẩn đoán; stateless |
 | Nguồn khác trên VLAN 99 | Routed destination | IP/IPv6 | Deny + log | Chỉ một máy quản trị |
 | Infrastructure .10 | Client/relay trong các site | DNS/NTP response, UDP 67→67/68 | Permit | Đường trả lời DNS/DHCP/NTP |
+| Infrastructure .10 | giaddr trên SVI client (IPv4) | UDP 67→67 | Permit | Trả lời relay có thể vào SVI của switch HSRP kia qua L2, phải qua ACL inbound của SVI đó |
 | DNS .10 | Simulated upstream 192.0.2.53 | TCP/UDP 53 | Permit | DNS forwarding qua ZBF/PAT |
 | Các server ứng dụng | Đúng VLAN được cấp quyền | TCP established hoặc UDP service reply | Permit | Reply ACL, không phải stateful inspection |
 | Server VLAN 90 | Mọi đích còn lại | IP/IPv6 | Deny + log | Server không tự khởi tạo kết nối tùy ý |
@@ -68,7 +69,7 @@ ND/HSRP link-local, nguồn phải thuộc đúng subnet VLAN; cuối ACL luôn 
 | Outside | Inside | Phiên mới không được yêu cầu | Drop | Không có zone-pair mở phiên chiều ngược |
 | ISP peer | Router self/public IP | TCP 179 hai chiều | Pass | Không làm mất eBGP |
 | VPN peer đã khai báo | Router self/public IP | UDP 500/4500, ESP | Pass | IKE và GRE được mã hóa trong ESP |
-| Outside | Router public IP | ICMP unreachable/time-exceeded | Pass | PMTU và chẩn đoán lỗi |
+| Outside | Router public IP | ICMP unreachable/time-exceeded/echo-reply | Pass | PMTU, chẩn đoán lỗi và trả lời ping do chính router phát (self->OUTSIDE không inspect); echo request từ ngoài vẫn bị drop |
 | Outside | Router self | Còn lại | Drop + log | Không mở quản trị từ ISP |
 
 DHCPv6 discovery/RS/HSRPv6 có ngoại lệ link-local. NS/NA có ngoại lệ riêng như ACL

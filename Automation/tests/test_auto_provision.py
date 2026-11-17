@@ -212,6 +212,7 @@ class ProvisionTests(unittest.TestCase):
             app.connect(router, self.creds)
         self.assertTrue(factory.call_args.kwargs['ssh_strict'])
         self.assertTrue(factory.call_args.kwargs['system_host_keys'])
+        self.assertGreaterEqual(factory.call_args.kwargs['read_timeout_override'], 30)
 
     def test_parallel_result_order_and_exit_status(self):
         """Giữ thứ tự thiết bị và chuyển lỗi thiết bị thành mã thoát thất bại."""
