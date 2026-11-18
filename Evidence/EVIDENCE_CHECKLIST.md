@@ -57,7 +57,7 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | OS-01 | `OS-01_<thiết bị>_show-ip-ospf-neighbor.txt` (HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-RTR01, DANANG-LOG-SW01) | `show ip ospf neighbor` | Tất cả `FULL/ -` | ✅ (thêm png DANANG-LOG-RTR01 17/11) |
 | OS-02 | `OS-02_HCMC-CORE-SW01_show-ip-route-ospf.txt`, `OS-02_HCMC-CORE-SW01_ping-loopbacks.txt` | `show ip route ospf`; `ping 10.1.255.1`, `ping 10.1.255.2`, `ping 10.1.255.12` | Loopback là route `O`; ping 5/5 | ✅ |
 | OS-03 | `OS-03_HCMC-CORE-SW01_show-ip-ospf-interface-brief.txt` | `show ip ospf interface brief` | Chỉ Gi0/0, Gi0/1, Vlan900 có neighbor; SVI người dùng có trong danh sách nhưng passive | ✅ (png) |
-| OS-04 | `OS-04_HCMC-EDGE-RTR01_show-ipv6-ospf-neighbor.txt` | `show ipv6 ospf neighbor` (chỉ router) | RTR01↔RTR02 qua Gi0/3 `FULL` | N-A một phần: vIOS-L2 `15.2(4.0.55)E` không có OSPFv3 (ghi chuỗi version làm bằng chứng) |
+| OS-04 | `OS-04_HCMC-EDGE-RTR01_show-ipv6-ospf-neighbor.txt` | `show ipv6 ospf neighbor` (chỉ router) | RTR01↔RTR02 qua Gi0/3 `FULL` | ✅ router: EDGE-RTR01↔RTR02 Gi0/3 `FULL/ -`; switch N-A: vIOS-L2 `15.2(4.0.55)E` không có OSPFv3 (png show version) |
 | OS-05 | `OS-05_HCMC-CORE-SW01_show-ip-route-default.txt` | `show ip route 0.0.0.0` | `O*E2` qua `10.1.254.1`, metric 10 | ✅ |
 
 ## Evidence/BGP_WAN/
@@ -93,7 +93,7 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 |---|---|---|---|---|
 | QS-01 | `QS-01_PC-DAD-V80_udp-voice.txt`, `QS-01_DANANG-LOG-RTR01_policy-map-gi0-2-input.txt` | PC-DAD-V80: `ping 10.1.160.30 -P 17 -p 16384`; DN-RTR: `show policy-map interface Gi0/2 input` | Class `M3-MARK-VOICE` có gói, `set dscp ef` | ✅ (png 17/11: 20 gói UDP 16384 từ 10.3.145.94, `Packets marked 20`) |
 | QS-02 | `QS-02_HCMC-EDGE-RTR01_policy-map-gi0-0-output.txt` | `show policy-map interface Gi0/0 output` | Shape 10 Mbps + đủ class, priority 30% | ✅ `QoS/QS-02_...txt` qua SSH từ AUTO01 (shape 10 Mbps, M3-VOICE priority 30%). Ghi chú cũ: Output quá dài để chụp trên console Html5. Lấy dạng `.txt` qua SSH từ AUTO01 (xem mục *Lấy output dài* cuối file) hoặc chụp bản lọc `\| include Class\|shape\|Priority\|packets` |
-| QS-03 | `QS-03_HCMC-AUTO01_iperf-results.txt`, `QS-03_HCMC-EDGE-RTR01_policy-map-under-load.txt` | Tải nặng bằng iperf3 + luồng EF | EF không mất gói; default có drop | ⛔ AUTO01 |
+| QS-03 | `QS-03_HCMC-AUTO01_iperf-results.txt`, `QS-03_HCMC-EDGE-RTR01_policy-map-under-load.txt` | Tải nặng bằng iperf3 + luồng EF | EF không mất gói; default có drop | ✅ (làm ở Đà Nẵng thay AUTO01: shaper tạm 64 kbps, tải = router tự ping `size 1400 timeout 0` vì VPCS chỉ 1 gói/lần; PC-DAD-V80 UDP 16384 (EF) 40/40 có phản hồi, RTT 42-260 ms; M3-VOICE drops 0, class-default drops 18565. Phản hồi "host unreachable" từ 10.0.1.5 = gói đã qua WAN tới HCMC, 10.1.160.30 không có máy thật) |
 | QS-04 | `QS-04_DANANG-LOG-RTR01_policy-map-gi0-0-output.txt` | Trong lúc chạy QS-01: `show policy-map interface Gi0/0 output` | Class `M3-VOICE` (EF) vẫn có gói trên cổng WAN vật lý | ✅ (png: 20 gói, 3320 B so với 1960 B ở LAN → DSCP giữ qua GRE/IPsec, Priority 30%) |
 
 ## Evidence/Failover/ (AU = automation, FO = failover)
