@@ -12,10 +12,25 @@ no snmp-server
 no service pad
 service timestamps log datetime msec
 service timestamps debug datetime msec
+login block-for 120 attempts 5 within 60
+login on-failure log
 aaa new-model
-aaa authentication login default local
-aaa authorization exec default local
-ntp server 10.1.160.10
+radius server TVI-RADIUS-1
+ address ipv4 10.1.160.10 auth-port 1812 acct-port 1813
+ ! NHAP TAY trong radius server TVI-RADIUS-1: key <RADIUS_KEY>  (giong clients.conf cua FreeRADIUS)
+exit
+aaa group server radius TVI-RADIUS
+ server name TVI-RADIUS-1
+ ip radius source-interface Loopback0
+exit
+aaa authentication login default group TVI-RADIUS local
+aaa authentication login CONSOLE local
+aaa authorization exec default group TVI-RADIUS local
+aaa accounting exec default start-stop group TVI-RADIUS
+! NHAP TAY truoc: ntp authentication-key 1 md5 <NTP_KEY>  (giong /etc/chrony/tvi.keys tren SRV01)
+ntp authenticate
+ntp trusted-key 1
+ntp server 10.1.160.10 key 1
 logging host 10.1.160.10
 logging trap informational
 banner motd ^Unauthorized access to TVI Corporate Infrastructure is prohibited.^
@@ -44,6 +59,7 @@ exit
 line console 0
  exec-timeout 10 0
  logging synchronous
+ login authentication CONSOLE
 exit
 ip dhcp snooping
 ip dhcp snooping vlan 10,20,30,60,40,41,42,43,44,45,50,80,70
@@ -51,6 +67,18 @@ no ip dhcp snooping information option
 ip arp inspection vlan 10,20,30,60,40,41,42,43,44,45,50,80,70
 vlan 999
  name BLACKHOLE
+exit
+ipv6 nd raguard policy M3-RA-HOST
+ device-role host
+exit
+ipv6 nd raguard policy M3-RA-ROUTER
+ device-role router
+exit
+ipv6 dhcp guard policy M3-DHCP6-CLIENT
+ device-role client
+exit
+ipv6 dhcp guard policy M3-DHCP6-SERVER
+ device-role server
 exit
 interface GigabitEthernet0/1
  switchport mode access
@@ -63,6 +91,8 @@ interface GigabitEthernet0/1
  switchport port-security mac-address sticky
  switchport port-security violation restrict
  ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
 exit
 interface GigabitEthernet0/2
  switchport mode access
@@ -75,6 +105,8 @@ interface GigabitEthernet0/2
  switchport port-security mac-address sticky
  switchport port-security violation restrict
  ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
 exit
 interface GigabitEthernet0/3
  switchport mode access
@@ -87,6 +119,8 @@ interface GigabitEthernet0/3
  switchport port-security mac-address sticky
  switchport port-security violation restrict
  ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
 exit
 interface GigabitEthernet1/0
  switchport mode access
@@ -659,6 +693,8 @@ ip access-list extended M3-V99-4
  permit ip host 10.1.252.100 any
  permit udp 10.3.252.0 0.0.0.31 host 10.1.160.10 eq 123
  permit udp 10.3.252.0 0.0.0.31 host 10.1.160.10 eq 514
+ permit udp 10.3.252.0 0.0.0.31 host 10.1.160.10 eq 1812
+ permit udp 10.3.252.0 0.0.0.31 host 10.1.160.10 eq 1813
  deny ip any any log
 exit
 interface Vlan99
@@ -673,6 +709,8 @@ ipv6 access-list M3-V99-6
  permit ipv6 host 2001:db8:1:99::100 any
  permit udp 2001:db8:3:99::/64 host 2001:db8:1:90::10 eq 123
  permit udp 2001:db8:3:99::/64 host 2001:db8:1:90::10 eq 514
+ permit udp 2001:db8:3:99::/64 host 2001:db8:1:90::10 eq 1812
+ permit udp 2001:db8:3:99::/64 host 2001:db8:1:90::10 eq 1813
  deny ipv6 any any log
 exit
 interface Vlan99

@@ -45,3 +45,11 @@ routers:
     lan: [GigabitEthernet0/2]
     wan: {GigabitEthernet0/0: {local: 203.0.113.10, peer: 203.0.113.9, vpn_peers: [203.0.113.2]}, GigabitEthernet0/1: {local: 198.51.100.10, peer: 198.51.100.9, vpn_peers: [198.51.100.2]}}
     tunnels: [Tunnel1, Tunnel2]
+radius_server: 10.1.160.10
+# Cờ nâng cấp TV3 (kế hoạch 20/11). Đặt false để sinh lại cấu hình đúng như bản đã chụp evidence 18/11.
+features:
+  ipv6_fhs: true       # task 12: RA Guard + DHCPv6 Guard; cần image switch mới (task 1)
+  copp: true           # task 13: CoPP + login block-for
+  wan_antispoof: true  # task 13: ACL chống giả mạo nguồn trên cổng WAN (thay uRPF, xem SECURITY_POLICY)
+  ntp_auth: true       # task 13: NTP MD5; khóa gõ tay trên thiết bị và SRV01
+  radius: true         # task 14: FreeRADIUS trên SRV01, local dự phòng, console luôn local

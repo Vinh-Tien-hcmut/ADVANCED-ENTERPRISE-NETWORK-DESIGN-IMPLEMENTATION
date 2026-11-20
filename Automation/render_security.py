@@ -23,14 +23,42 @@ def service_v6(address: str) -> str:
     return f"2001:db8:1:90::{address.rsplit('.', 1)[1]}"
 
 
-def management(model: dict) -> list[str]:
+def feature(model: dict, name: str) -> bool:
+    """Đọc cờ bật/tắt tính năng nâng cấp trong security_model.yaml (mặc định tắt)."""
+    return bool(model.get('features', {}).get(name, False))
+
+
+def aaa_lines(model: dict, device: Device) -> list[str]:
+    """AAA đăng nhập: RADIUS trước, local dự phòng; console luôn dùng local để không bị khóa ngoài."""
+    if not feature(model, 'radius'):
+        # Không có enable secret: user privilege 15 phải vào thẳng '#' khi đăng nhập SSH/console.
+        return ["aaa new-model", "aaa authentication login default local", "aaa authorization exec default local"]
+    source = "Vlan99" if device.role == 'access-switch' else "Loopback0"
+    return ["aaa new-model", "radius server TVI-RADIUS-1", f" address ipv4 {model['radius_server']} auth-port 1812 acct-port 1813",
+            " ! NHAP TAY trong radius server TVI-RADIUS-1: key <RADIUS_KEY>  (giong clients.conf cua FreeRADIUS)",
+            "exit", "aaa group server radius TVI-RADIUS", " server name TVI-RADIUS-1", f" ip radius source-interface {source}", "exit",
+            # RADIUS trả Access-Reject thì KHÔNG rơi về local; user tự động hóa phải có trong users của FreeRADIUS.
+            "aaa authentication login default group TVI-RADIUS local", "aaa authentication login CONSOLE local",
+            "aaa authorization exec default group TVI-RADIUS local", "aaa accounting exec default start-stop group TVI-RADIUS"]
+
+
+def ntp_lines(model: dict) -> list[str]:
+    """NTP tới máy chủ trung tâm; có xác thực MD5 khi bật cờ ntp_auth (khóa gõ tay)."""
+    if not feature(model, 'ntp_auth'):
+        return ["ntp server 10.1.160.10"]
+    return ["! NHAP TAY truoc: ntp authentication-key 1 md5 <NTP_KEY>  (giong /etc/chrony/tvi.keys tren SRV01)",
+            "ntp authenticate", "ntp trusted-key 1", "ntp server 10.1.160.10 key 1"]
+
+
+def management(model: dict, device: Device | None = None) -> list[str]:
     """Tạo cấu hình quản trị chỉ qua SSH với danh sách cho phép IPv4 và IPv6."""
+    device = device or Device("generic", "192.0.2.1", role="core-switch")
+    console_auth = [" login authentication CONSOLE"] if feature(model, 'radius') else []
     return ["ip domain name tvi.lab", "ip ssh version 2", "ip ssh time-out 30", "ip ssh authentication-retries 2",
             "no ip http server", "no ip http secure-server", "no snmp-server", "no service pad",
-            "service timestamps log datetime msec", "service timestamps debug datetime msec", "aaa new-model",
-            "aaa authentication login default local",
-            # Không có enable secret: user privilege 15 phải vào thẳng '#' khi đăng nhập SSH/console.
-            "aaa authorization exec default local", "ntp server 10.1.160.10", "logging host 10.1.160.10",
+            "service timestamps log datetime msec", "service timestamps debug datetime msec",
+            *(["login block-for 120 attempts 5 within 60", "login on-failure log"] if feature(model, 'copp') else []),
+            *aaa_lines(model, device), *ntp_lines(model), "logging host 10.1.160.10",
             "logging trap informational", "banner motd ^Unauthorized access to TVI Corporate Infrastructure is prohibited.^",
             "ip access-list standard ACL-MGMT-VTY", f" permit host {model['admin']}", " deny any log", "exit",
             "ipv6 access-list ACL-MGMT-VTY6", f" permit ipv6 host {model['admin_v6']} any", " deny ipv6 any any log", "exit",
@@ -38,7 +66,7 @@ def management(model: dict) -> list[str]:
             " ipv6 access-class ACL-MGMT-VTY6 in", " exec-timeout 5 0", "exit",
             "line vty 5 15", " transport input ssh", " login authentication default", " access-class ACL-MGMT-VTY in",
             " ipv6 access-class ACL-MGMT-VTY6 in", " exec-timeout 5 0", "exit",
-            "line console 0", " exec-timeout 10 0", " logging synchronous", "exit"]
+            "line console 0", " exec-timeout 10 0", " logging synchronous", *console_auth, "exit"]
 
 
 def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[str]:
@@ -60,7 +88,8 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
     if vlan == 99:
         rules += [f"permit {protocol} host {admin} any"]
         # Thiết bị trong VLAN 99 (switch truy cập, AP...) cần NTP và syslog tới máy chủ hạ tầng.
-        for proto, port in (("udp", 123), ("udp", 514)):
+        radius = (("udp", 1812), ("udp", 1813)) if feature(model, 'radius') else ()
+        for proto, port in (("udp", 123), ("udp", 514)) + radius:
             rules.append(f"permit {proto} {source} host {svc['infrastructure']} eq {port}")
     else:
         rules += [f"permit tcp {source} host {admin} established", f"permit icmp {source} host {admin} echo-reply"]
@@ -112,6 +141,8 @@ def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
                 dest = f"2001:db8:{other['id']}::/48" if ipv6 else ipv4_match(f"10.{other['id']}.0.0/16")
                 rules += [f"permit udp host {host} eq {port} {dest} range 1024 65535" for port in (53, 123)]
                 rules += [f"permit udp host {host} eq 123 {dest} eq 123"]
+                if feature(model, 'radius') and not ipv6:
+                    rules += [f"permit udp host {host} eq {port} {dest}" for port in (1812, 1813)]
                 rules += [f"permit tcp host {host} eq 53 {dest} established"]
                 if not ipv6:
                     rules += [f"permit udp host {host} eq bootps {dest} eq bootps", f"permit udp host {host} eq bootps {dest} eq bootpc"]
@@ -148,13 +179,23 @@ def segmentation(site: dict, model: dict) -> list[str]:
     return lines
 
 
-def layer2(profile: dict, site: dict, hostname: str) -> list[str]:
+def layer2(profile: dict, site: dict, hostname: str, model: dict | None = None) -> list[str]:
     """Bảo vệ VLAN DHCP và cổng máy trạm, giữ hoạt động của cổng dịch vụ IP tĩnh."""
+    fhs = feature(model or {}, 'ipv6_fhs')
     vlans = ','.join(str(v) for v in site['subnets'] if v not in (90, 99))
     lines = ["ip dhcp snooping", f"ip dhcp snooping vlan {vlans}", "no ip dhcp snooping information option",
              f"ip arp inspection vlan {vlans}", "vlan 999", " name BLACKHOLE", "exit"]
+    if fhs:
+        # Cần image switch hỗ trợ IPv6 FHS (kế hoạch task 1); vIOS-L2 15.2(4.0.55)E từ chối các lệnh này.
+        lines += ["ipv6 nd raguard policy M3-RA-HOST", " device-role host", "exit",
+                  "ipv6 nd raguard policy M3-RA-ROUTER", " device-role router", "exit",
+                  "ipv6 dhcp guard policy M3-DHCP6-CLIENT", " device-role client", "exit",
+                  "ipv6 dhcp guard policy M3-DHCP6-SERVER", " device-role server", "exit"]
     for port in profile['trusted']:
-        lines += [f"interface {port}", " ip dhcp snooping trust", " ip arp inspection trust", "exit"]
+        lines += [f"interface {port}", " ip dhcp snooping trust", " ip arp inspection trust"]
+        if fhs:
+            lines += [" ipv6 nd raguard attach-policy M3-RA-ROUTER", " ipv6 dhcp guard attach-policy M3-DHCP6-SERVER"]
+        lines += ["exit"]
     for port, vlan in profile['access'].items():
         lines += [f"interface {port}", " switchport mode access", f" switchport access vlan {vlan}", " switchport nonegotiate",
                   " spanning-tree portfast", " spanning-tree bpduguard enable", " switchport port-security",
@@ -162,6 +203,10 @@ def layer2(profile: dict, site: dict, hostname: str) -> list[str]:
                   " switchport port-security violation restrict", " ip dhcp snooping limit rate 15"]
         if hostname == 'HCMC-ACC-SW01' and vlan == 90:
             lines += [" ip dhcp snooping trust"]  # Cổng duy nhất nối máy chủ DHCP được cấp quyền.
+            if fhs:
+                lines += [" ipv6 nd raguard attach-policy M3-RA-HOST", " ipv6 dhcp guard attach-policy M3-DHCP6-SERVER"]
+        elif fhs:
+            lines += [" ipv6 nd raguard attach-policy M3-RA-HOST", " ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT"]
         lines += ["exit"]
     for port in profile['unused']:
         lines += [f"interface {port}", " switchport mode access", " switchport access vlan 999", " shutdown", "exit"]
@@ -228,20 +273,56 @@ def edge_security(profile: dict, model: dict) -> list[str]:
     return lines
 
 
+def control_plane(model: dict) -> list[str]:
+    """CoPP giới hạn lưu lượng lên CPU; giao thức định tuyến/VPN chỉ đo, không bao giờ bị drop."""
+    if not feature(model, 'copp'):
+        return []
+    infra = model['services']['infrastructure']
+    lines = ["ip access-list extended M3-COPP-ROUTING", " permit tcp any any eq bgp", " permit tcp any eq bgp any",
+             " permit ospf any any", " permit udp any any eq 3784", " permit udp any any eq 3785",
+             " permit udp any any eq isakmp", " permit udp any any eq non500-isakmp", " permit esp any any", "exit",
+             "ip access-list extended M3-COPP-MGMT", f" permit tcp host {model['admin']} any eq 22",
+             f" permit udp host {infra} eq ntp any", f" permit udp host {model.get('radius_server', infra)} eq 1812 any", "exit",
+             "ip access-list extended M3-COPP-ICMP", " permit icmp any any", "exit"]
+    for name in ("ROUTING", "MGMT", "ICMP"):
+        lines += [f"class-map match-any M3-COPP-{name}", f" match access-group name M3-COPP-{name}", "exit"]
+    lines += ["policy-map M3-COPP",
+              " class M3-COPP-ROUTING", "  police 1000000 conform-action transmit exceed-action transmit", " exit",
+              " class M3-COPP-MGMT", "  police 256000 conform-action transmit exceed-action drop", " exit",
+              " class M3-COPP-ICMP", "  police 64000 conform-action transmit exceed-action drop", " exit",
+              " class class-default", "  police 256000 conform-action transmit exceed-action drop", " exit", "exit",
+              "control-plane", " service-policy input M3-COPP", "exit"]
+    return lines
+
+
+def wan_antispoof(profile: dict, model: dict) -> list[str]:
+    """Lọc nguồn giả mạo vào cổng WAN (BCP 38): chặn RFC1918/bogon, giữ dải TEST-NET dùng làm Internet giả lập."""
+    if not feature(model, 'wan_antispoof'):
+        return []
+    bogons = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "0.0.0.0/8", "169.254.0.0/16",
+              "100.64.0.0/10", "224.0.0.0/4", "240.0.0.0/4")
+    # uRPF strict không dùng: iBGP RTR01-RTR02 và chi nhánh 2 WAN tạo đường bất đối xứng (docs/SECURITY_POLICY.md).
+    lines = ["ip access-list extended M3-WAN-ANTISPOOF"] + [f" deny ip {ipv4_match(c)} any log" for c in bogons]
+    lines += [" permit ip any any", "exit"]
+    for port in profile['wan']:
+        lines += [f"interface {port}", " ip access-group M3-WAN-ANTISPOOF in", "exit"]
+    return lines
+
+
 def render_device(device: Device, model: dict) -> str:
     """Ghép cấu hình bổ sung cho một thiết bị dựa trên cấu hình nền của các thành viên."""
     site = model['sites'][device.site]
     lines = [f"! Cấu hình bổ sung của TV3: {device.hostname}", "! Áp dụng SAU khi TV1/TV2 hoàn thành topology, định tuyến và thiết lập SSH ban đầu.",
              "! Sinh bởi Automation/render_security.py; chưa phải startup-config xuất từ lab đã kiểm chứng.",
              "! Áp dụng lần đầu trên lab sạch; cập nhật ACL bằng thay thế có kiểm soát, tránh nối luật tùy tiện."]
-    lines += management(model)
+    lines += management(model, device)
     if device.hostname in model['switches']:
-        lines += layer2(model['switches'][device.hostname], site, device.hostname)
+        lines += layer2(model['switches'][device.hostname], site, device.hostname, model)
         if device.role != 'access-switch':
             lines += segmentation(site, model)
     if device.hostname in model['routers']:
         profile = model['routers'][device.hostname]
-        lines += qos(profile, model) + edge_security(profile, model)
+        lines += qos(profile, model) + edge_security(profile, model) + wan_antispoof(profile, model) + control_plane(model)
     return '\n'.join(lines) + '\n'
 
 

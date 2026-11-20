@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r Automation/requirements.txt openpyxl
+      - name: Unit tests (automation, security generator, traffic probe)
+        working-directory: Automation
+        run: python -m unittest discover -s tests -v
+      - name: Generated overlays are up to date
+        working-directory: Automation
+        run: python render_security.py --check
+      - name: Paste_Ready matches generators
+        run: |
+          python Tools/build_fix_configs.py
+          git diff --exit-code -- Paste_Ready Configurations
+      - name: Offline ping simulation (policy + failover)
+        run: python Tools/offline_ping_sim.py --report /tmp/Offline_Ping_Sim.md
+      - name: Secret scan (no real passwords / PSK / keys in config files)
+        run: python Tools/secret_scan.py

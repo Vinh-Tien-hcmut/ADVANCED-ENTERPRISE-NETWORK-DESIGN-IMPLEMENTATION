@@ -25,7 +25,7 @@ ROUTERS = ["HCMC-EDGE-RTR01", "HCMC-EDGE-RTR02", "HANOI-RND-RTR01", "DANANG-LOG-
 SWITCHES = ["HCMC-CORE-SW01", "HCMC-CORE-SW02", "HCMC-ACC-SW01", "HCMC-ACC-SW02",
             "HANOI-RND-SW01", "HANOI-RND-SW02", "DANANG-LOG-SW01"]
 ISPS = ["ISPA-RTR01", "ISPB-RTR01"]
-PORTS = {"bootpc": 68, "bootps": 67, "bgp": 179, "domain": 53}
+PORTS = {"bootpc": 68, "bootps": 67, "bgp": 179, "domain": 53, "ntp": 123, "isakmp": 500, "non500-isakmp": 4500}
 ICMP = {"echo", "echo-reply", "unreachable", "time-exceeded"}
 OSPF_COST = 100  # reference 100000 / Gi 1000 Mbps
 

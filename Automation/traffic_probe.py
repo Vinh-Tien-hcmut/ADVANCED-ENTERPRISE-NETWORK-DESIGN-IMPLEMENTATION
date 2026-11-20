@@ -8,20 +8,30 @@ import struct
 import time
 
 HEADER = struct.Struct('!QQ')
+DSCP = {'ef': 46, 'af31': 26, 'af21': 18, 'cs1': 8, 'default': 0}
 
 
 def parse_args() -> argparse.Namespace:
     """Đọc địa chỉ IP, thời lượng, kích thước gói và tốc độ UDP hợp lệ."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('send', 'receive'))
-    parser.add_argument('--host', required=True, help='destination or local bind IP')
+    parser.add_argument('mode', choices=('send', 'receive', 'report'))
+    parser.add_argument('--host', help='destination or local bind IP (send/receive)')
+    parser.add_argument('--dscp', choices=sorted(DSCP), default='default',
+                        help='mark sent packets (only matters where the network trusts host marking)')
+    parser.add_argument('--label', default='flow', help='name of this flow in the report')
+    parser.add_argument('--sender-json', help='report: JSON printed by the sender')
+    parser.add_argument('--receiver-json', help='report: JSON printed by the receiver')
     parser.add_argument('--port', type=int, default=16384)
     parser.add_argument('--seconds', type=float, default=60)
     parser.add_argument('--mbps', type=float, default=1)
     parser.add_argument('--size', type=int, default=160, help='UDP payload bytes, including probe header')
     args = parser.parse_args()
+    if args.mode == 'report':
+        if not (args.sender_json and args.receiver_json):
+            parser.error('report needs --sender-json and --receiver-json')
+        return args
     try:
-        ipaddress.ip_address(args.host)
+        ipaddress.ip_address(args.host or '')
     except ValueError:
         parser.error('host must be a numeric IPv4 or IPv6 address')
     if not 1 <= args.port <= 65535 or not 0 < args.seconds <= 3600 or not 0 < args.mbps <= 1000 or not HEADER.size <= args.size <= 1400:
@@ -87,12 +97,35 @@ def receive_probe(sock: socket.socket, host: str, port: int, seconds: float) -> 
             'note': 'Internal gaps exclude loss before first and after last received packet; compare sender count.'}
 
 
+def set_dscp(sock: socket.socket, family: int, dscp: str) -> None:
+    """Đặt DSCP cho gói gửi đi (IPv4: IP_TOS, IPv6: IPV6_TCLASS)."""
+    tos = DSCP[dscp] << 2
+    if family == socket.AF_INET6:
+        sock.setsockopt(socket.IPPROTO_IPV6, getattr(socket, 'IPV6_TCLASS', 67), tos)
+    else:
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_TOS, tos)
+
+
+def build_report(label: str, sent: dict, received: dict) -> dict:
+    """Ghép kết quả bên gửi và bên nhận thành tỉ lệ mất gói và jitter cho một luồng."""
+    packets = sent.get('packets', 0)
+    got = received.get('unique_packets', 0)
+    loss = (packets - got) / packets * 100 if packets else 0.0
+    return {'flow': label, 'sent': packets, 'received': got, 'loss_percent': round(max(loss, 0.0), 3),
+            'jitter_ms': received.get('arrival_jitter_ms'), 'offered_mbps': sent.get('payload_mbps')}
+
+
 def main() -> int:
     """Chạy bộ gửi hoặc nhận UDP và in kết quả đo dạng máy có thể đọc."""
     args = parse_args()
+    if args.mode == 'report':
+        with open(args.sender_json, encoding='utf-8') as s_file, open(args.receiver_json, encoding='utf-8') as r_file:
+            print(json.dumps(build_report(args.label, json.load(s_file), json.load(r_file)), indent=2))
+        return 0
     family = socket.AF_INET6 if ipaddress.ip_address(args.host).version == 6 else socket.AF_INET
     with socket.socket(family, socket.SOCK_DGRAM) as sock:
         if args.mode == 'send':
+            set_dscp(sock, family, args.dscp)
             result = send_probe(sock, args.host, args.port, args.seconds, args.mbps, args.size)
         else:
             result = receive_probe(sock, args.host, args.port, args.seconds)

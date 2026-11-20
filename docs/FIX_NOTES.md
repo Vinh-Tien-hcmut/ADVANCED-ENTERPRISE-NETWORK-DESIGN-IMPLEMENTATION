@@ -20,6 +20,10 @@
 | 15 | Trên EVE-NG CE (26 node / 4 vCPU), OSPF HCMC hello 1 / dead 3 liên tục flap (`EXSTART`, mất default route); STP lỡ BPDU gây loop L2 | Chỉ khi chạy lab (không `write memory`): OSPF hello 3 / dead 12 trên 12 cổng OSPF của CORE-SW01/02, EDGE-RTR01/02; tạm `shutdown` Gi0/1 của 2 ACC; `no logging console`. Thiết kế giữ 1/3 cho phần cứng thật |
 | 16 | Dán config qua console rớt dòng `switchport access vlan` (gặp ở ACC-SW01, ACC-SW02, DANANG-LOG-SW01; cổng PC/server nằm VLAN 1). HANOI-RND-SW01 còn rớt `channel-group 1` và `allowed vlan` trên Gi0/1-2 (trunk allowed `none`, không có Po1). Ví dụ ACC-SW01 (Gi0/2 SRV01, Gi0/3, Gi1/0, Gi1/1 về VLAN 1): CORE-SW01 ARP `Incomplete` tới 10.1.160.10, mọi DHCP fail | Gõ lại `switchport access vlan 90/10/20/30` + `no ip dhcp snooping information option` + trust Gi0/0, rồi `write memory` |
 | 17 | IOSvL2 vừa bật DHCP snooping vừa làm relay (CORE-SW01): DISCOVER tới SVI nhưng không được relay (tcpdump trên SRV01: 0 gói) | Khi chạy lab: `no ip dhcp snooping` trên CORE-SW01 (không lưu). Snooping/DAI vẫn chạy ở ACC-SW01 (lớp truy cập), SE-04/SE-05 không ảnh hưởng |
+| 18 | Dán console rớt dòng (#16) không có cách phát hiện ngoài kiểm tay | `Automation/deploy_config.py`: đẩy qua SSH theo khối, đọc lại running-config, báo `DRIFT` các dòng quan trọng (access vlan, channel-group, allowed vlan, ACL, HSRP, OSPF...) và chỉ `write memory` khi không lệch |
+| 19 | Evidence chụp tay, dễ thiếu/lệch tên | `Automation/evidence_plan.yaml` + `collect_evidence.py`: chỉ lệnh show/ping, che bí mật, đặt tên `<ID>_<HOST>_<lệnh>.txt` |
+| 20 | Bảo mật thiếu RADIUS, NTP auth, CoPP, chống giả mạo WAN, IPv6 FHS | Bật bằng `features` trong `security_model.yaml` (xem SECURITY_POLICY "Nâng cấp 20/11"); khóa RADIUS/NTP chỉ là `<RADIUS_KEY>`/`<NTP_KEY>` gõ tay; SRV01 cài bằng `HQ_Startup_Configs/HCMC-SRV01_radius_ntp_setup.sh` |
+| 21 | Không có kiểm tra tự động khi push | `.github/workflows/ci.yml`: unittest, `render_security.py --check`, Paste_Ready khớp generator, offline ping sim, `Tools/secret_scan.py` |
 
 ## Trình tự nạp lab (mỗi router)
 1. Console: tắt bộ gõ tiếng Việt, trả lời `no` ở System Configuration Dialog, `enable`, `configure terminal`.
@@ -54,4 +58,5 @@ Kiểm tra offline (mô phỏng, không thay lab): `python Tools/offline_ping_si
 ## Chưa làm / giới hạn
 - Chưa chạy được trên IOS thật: cú pháp như `ipv6 tcp adjust-mss`, `default-information originate` cần thử trên vIOS và sửa nếu IOS báo lỗi.
 - T5 (Hanoi-Da Nang, optional) và IPv6 trên link WAN/ISP không được cấu hình (thiết kế đóng IPv6 ra Internet).
+- Overlay bảo mật mới có IPv6 RA Guard/DHCPv6 Guard: vIOS-L2 15.2(4.0.55)E báo lỗi các dòng này. Dùng `deploy_config.py --continue-on-error` hoặc đặt `features.ipv6_fhs: false`. Các nâng cấp 20/11 chưa được nạp lên EVE-NG.
 - Sau khi lab chạy, ghi đè các `.cfg` bằng `show running-config` đã bỏ bí mật.
