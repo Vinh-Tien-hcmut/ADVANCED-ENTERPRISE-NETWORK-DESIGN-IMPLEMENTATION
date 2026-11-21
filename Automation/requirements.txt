@@ -1,4 +1,5 @@
 # Yêu cầu Python 3.10 trở lên; cài trong môi trường ảo (xem README.md).
 netmiko>=4.3,<5      # Tự động hóa SSH/CLI bằng trình điều khiển cisco_ios
+paramiko>=3.4,<4     # Bản 4+/5+ bỏ KEX diffie-hellman-group14-sha1 mà vIOS 15.x cần
 pyyaml>=6.0,<7       # Đọc inventory.yaml và payload.yaml
 # Mở rộng tùy chọn: napalm>=4.1 - đọc trạng thái/thay cấu hình độc lập hãng

@@ -1,0 +1,74 @@
+! =====================================================================
+! LAB_TUNING_EVE_CE.txt - Chinh sua TAM THOI khi chay lab tren EVE-NG CE
+! (26 node / 4 vCPU). KHONG "write memory": config da luu van la thiet ke goc.
+! Xem docs/FIX_NOTES.md loi so 15.
+!
+! Thu tu sau moi lan Start lab:
+!   1. Start node theo dot (router -> switch HCMC -> switch chi nhanh -> server/PC)
+!   2. Doi 5 phut cho tat ca boot xong
+!   3. Go cac khoi duoi day, lam lien tay ca 4 thiet bi OSPF
+!   4. Doi 1 phut, CORE-SW01: show ip ospf neighbor -> 3 neighbor FULL
+!
+! Neu node nao Start xong van xam (qemu tat ngay, wrapper.txt chi co "TS configured"):
+! thu muc node thieu dev/sys/lib/lib64/usr. Chep tu node dang chay (11) roi Start le
+! (thay 1 2 3 14 15 bang ID node loi; KHONG xoa jail/opt):
+!   U=/opt/unetlab/tmp/0/f8bded3f-2675-448d-8b06-35d4cd8bb9f1; for n in 1 2 3 14 15; do D="$U/$n";
+!   for x in dev sys; do [ -e "$D/$x" ] || cp -ax "$U/11/$x" "$D/"; done;
+!   for l in lib lib64 usr; do [ -e "$D/$l" ] || ln -s "jail/$l" "$D/$l"; done;
+!   chgrp -h unl "$D/lib" "$D/lib64" "$D/usr"; done
+! =====================================================================
+
+! ---------- HCMC-ACC-SW01 va HCMC-ACC-SW02 (go giong nhau) ----------
+enable
+configure terminal
+no logging console
+interface GigabitEthernet0/1
+shutdown
+end
+clear mac address-table dynamic
+
+! ---------- HCMC-CORE-SW01 va HCMC-CORE-SW02 (go giong nhau) ----------
+enable
+configure terminal
+no logging console
+interface range GigabitEthernet0/0 - 1
+ip ospf hello-interval 3
+ip ospf dead-interval 12
+interface Vlan900
+ip ospf hello-interval 3
+ip ospf dead-interval 12
+no ip dhcp snooping
+end
+clear mac address-table dynamic
+! "no ip dhcp snooping": IOSvL2 vua snooping vua relay thi nuot goi DHCP (FIX_NOTES #17).
+! Neu PC HCMC "Can't find dhcp server": tren ACC-SW01 "show interfaces status" phai thay
+! Gi0/2=90 Gi0/3=10 Gi1/0=20 Gi1/1=30 (FIX_NOTES #16).
+
+! ---------- HCMC-EDGE-RTR01 va HCMC-EDGE-RTR02 (go giong nhau) ----------
+enable
+configure terminal
+no logging console
+interface range GigabitEthernet0/1 - 3
+ip ospf hello-interval 3
+ip ospf dead-interval 12
+end
+
+! ---------- Switch chi nhanh (HANOI-RND-SW01/02, DANANG-LOG-SW01) ----------
+enable
+configure terminal
+no logging console
+end
+
+! ---------- Khi chup test failover L2-05 (bat lai uplink du phong) ----------
+! Tren ACC-SW01:  configure terminal / interface GigabitEthernet0/1 / no shutdown / end
+
+! ---------- PC VPCS ----------
+! Muon xin lai IP: go "clear ip" roi "ip dhcp". KHONG Stop/Start PC (de ket cong
+! console 32768+ID, bao "Daemon bind port: Address already in use").
+
+! ---------- May qua tai (load average > 8, DHCP/ping chap chon) ----------
+! Dong bang node khong dung cho nhom test dang chup (chay tren VM EVE, quyen root).
+! Doi STOP thanh CONT de cho chay lai. Sua danh sach ten node theo nhom test.
+!   for n in DANANG-LOG-RTR01 DANANG-LOG-SW01 HANOI-RND-SW02 HCMC-ACC-SW02 HCMC-AUTO01 HCMC-CORE-SW02 HCMC-EDGE-RTR02 ISPB-RTR01; do
+!   pkill -STOP -f "qemu-system.* -name $n " && echo "dong bang: $n"; done
+! Node bi dong bang qua lau, khi CONT lai OSPF/BGP se dung lai neighbor: doi 1 phut.

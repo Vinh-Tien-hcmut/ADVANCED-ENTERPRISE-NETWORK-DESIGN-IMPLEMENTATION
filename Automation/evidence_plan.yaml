@@ -1,0 +1,39 @@
+# evidence_plan.yaml - lệnh show cho collect_evidence.py (chỉ lệnh show, không show running-config đầy đủ).
+# Tên tệp: Evidence/<folder>/<id>_<host>_<slug>.txt, khớp Evidence/EVIDENCE_CHECKLIST.md.
+# Mục có "needs:" chỉ chạy được sau task tương ứng trong kế hoạch nâng cấp; lệnh IOS từ chối sẽ được ghi FAILED.
+tests:
+  - {id: L2-01, folder: L2, hosts: [HCMC-CORE-SW01, HCMC-ACC-SW01, HANOI-RND-SW01, DANANG-LOG-SW01], command: show vlan brief}
+  - {id: L2-02, folder: L2, hosts: [HCMC-CORE-SW01, HCMC-ACC-SW01, HANOI-RND-SW01], command: show interfaces trunk}
+  - {id: L2-03, folder: L2, hosts: [HCMC-CORE-SW01, HANOI-RND-SW01], command: show etherchannel summary}
+  - {id: L2-04, folder: L2, hosts: [HCMC-CORE-SW01, HCMC-ACC-SW01], command: show spanning-tree vlan 10}
+  - {id: L2-06, folder: L2, hosts: [HCMC-CORE-SW01, HANOI-RND-SW01, DANANG-LOG-SW01], command: show interfaces status}
+  - {id: FH-01, folder: FHRP_DHCP, hosts: [HCMC-CORE-SW01, HCMC-CORE-SW02], command: show standby brief}
+  - {id: OS-01, folder: OSPF, hosts: [HCMC-CORE-SW01, HCMC-EDGE-RTR01, DANANG-LOG-RTR01], command: show ip ospf neighbor}
+  - {id: OS-02, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip route ospf}
+  - {id: OS-03, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip ospf interface brief}
+  - {id: OS-04, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-SW01], command: show ipv6 ospf neighbor}
+  - {id: OS-05, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip route 0.0.0.0}
+  - {id: OS-06, folder: OSPF, hosts: [HCMC-CORE-SW01, HCMC-EDGE-RTR01], command: show ipv6 route ospf, needs: task 5}
+  - {id: OS-07, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01], command: show bfd neighbors, needs: task 7}
+  - {id: BG-01, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HCMC-EDGE-RTR02, HANOI-RND-RTR01, DANANG-LOG-RTR01], command: show ip bgp summary}
+  - {id: BG-02, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR02], command: show ip bgp}
+  - {id: BG-03, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show crypto isakmp sa}
+  - {id: BG-03, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01], command: show crypto ipsec sa | include pkts|peer}
+  - {id: BG-04, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01], command: show ip interface brief | include Tunnel}
+  - {id: BG-08, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01], command: show ip nat translations}
+  - {id: BG-09, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show crypto isakmp sa detail | include peer|DPD|keepalive, needs: task 6}
+  - {id: SE-01, folder: Security, hosts: [HCMC-CORE-SW01], command: show access-lists M3-V50-4}
+  - {id: SE-02, folder: Security, hosts: [HCMC-CORE-SW01], command: show access-lists M3-V40-4}
+  - {id: SE-03, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show access-lists ACL-MGMT-VTY}
+  - {id: SE-04, folder: Security, hosts: [HCMC-ACC-SW01], command: show ip dhcp snooping binding}
+  - {id: SE-05, folder: Security, hosts: [HCMC-ACC-SW01], command: show ip arp inspection statistics}
+  - {id: SE-06, folder: Security, hosts: [HCMC-ACC-SW01], command: show port-security}
+  - {id: SE-07, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show ip ssh}
+  - {id: SE-09, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show policy-map type inspect zone-pair sessions}
+  - {id: SE-10, folder: Security, hosts: [HCMC-ACC-SW01, HANOI-RND-SW01], command: show ipv6 nd raguard policy, needs: task 1 + 12}
+  - {id: SE-11, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show policy-map control-plane, needs: task 13}
+  - {id: SE-12, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show access-lists M3-WAN-ANTISPOOF, needs: task 13}
+  - {id: SE-13, folder: Security, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01], command: show ntp associations detail | include configured|authenticated|sane, needs: task 13}
+  - {id: SE-14, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show aaa servers | include RADIUS|State|Platform, needs: task 14}
+  - {id: QS-02, folder: QoS, hosts: [HCMC-EDGE-RTR01], command: show policy-map interface GigabitEthernet0/0 output}
+  - {id: QS-04, folder: QoS, hosts: [DANANG-LOG-RTR01], command: show policy-map interface GigabitEthernet0/0 output | include Class-map|drops|packets}

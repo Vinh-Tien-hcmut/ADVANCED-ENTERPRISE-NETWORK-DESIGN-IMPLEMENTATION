@@ -61,6 +61,7 @@ ND/HSRP link-local, nguồn phải thuộc đúng subnet VLAN; cuối ACL luôn 
 | Client/server | Admin .100 | TCP ACK/RST, ICMP echo-reply | Permit | Đường trả lời chẩn đoán; stateless |
 | Nguồn khác trên VLAN 99 | Routed destination | IP/IPv6 | Deny + log | Chỉ một máy quản trị |
 | Infrastructure .10 | Client/relay trong các site | DNS/NTP response, UDP 67→67/68 | Permit | Đường trả lời DNS/DHCP/NTP |
+| Infrastructure .10 | giaddr trên SVI client (IPv4) | UDP 67→67 | Permit | Trả lời relay có thể vào SVI của switch HSRP kia qua L2, phải qua ACL inbound của SVI đó |
 | DNS .10 | Simulated upstream 192.0.2.53 | TCP/UDP 53 | Permit | DNS forwarding qua ZBF/PAT |
 | Các server ứng dụng | Đúng VLAN được cấp quyền | TCP established hoặc UDP service reply | Permit | Reply ACL, không phải stateful inspection |
 | Server VLAN 90 | Mọi đích còn lại | IP/IPv6 | Deny + log | Server không tự khởi tạo kết nối tùy ý |
@@ -68,7 +69,7 @@ ND/HSRP link-local, nguồn phải thuộc đúng subnet VLAN; cuối ACL luôn 
 | Outside | Inside | Phiên mới không được yêu cầu | Drop | Không có zone-pair mở phiên chiều ngược |
 | ISP peer | Router self/public IP | TCP 179 hai chiều | Pass | Không làm mất eBGP |
 | VPN peer đã khai báo | Router self/public IP | UDP 500/4500, ESP | Pass | IKE và GRE được mã hóa trong ESP |
-| Outside | Router public IP | ICMP unreachable/time-exceeded | Pass | PMTU và chẩn đoán lỗi |
+| Outside | Router public IP | ICMP unreachable/time-exceeded/echo-reply | Pass | PMTU, chẩn đoán lỗi và trả lời ping do chính router phát (self->OUTSIDE không inspect); echo request từ ngoài vẫn bị drop |
 | Outside | Router self | Còn lại | Drop + log | Không mở quản trị từ ISP |
 
 DHCPv6 discovery/RS/HSRPv6 có ngoại lệ link-local. NS/NA có ngoại lệ riêng như ACL
@@ -101,10 +102,23 @@ IPv6 nội bộ qua GRE có thể dùng sau khi thành viên 2 hoàn thành MP-B
   chứng minh `show snmp user`; không bật community v1/v2c. HTTPS chỉ bật sau khi có
   certificate và phương án AAA/ACL cho HTTP server được kiểm tra riêng.
 
+## Nâng cấp 20/11 (cờ `features` trong security_model.yaml)
+
+| Cờ | Sinh ra | Lý do thiết kế |
+|---|---|---|
+| `radius` | `radius server TVI-RADIUS-1` (10.1.160.10, 1812/1813), `aaa ... group TVI-RADIUS local`, accounting exec; source Vlan99 (switch truy cập) hoặc Loopback0 | Tài khoản tập trung, có log đăng nhập. `local` dự phòng khi RADIUS chết; console dùng method list `CONSOLE` = local để không bao giờ tự khóa mình. ACL VLAN 99/VLAN server mở đúng UDP 1812/1813 |
+| `ntp_auth` | `ntp authenticate`, `ntp trusted-key 1`, `ntp server 10.1.160.10 key 1` | Chống giả thời gian (log, chứng chỉ, timer). Khóa MD5 gõ tay, chrony trên SRV01 dùng cùng khóa |
+| `copp` | ACL + class `M3-COPP-ROUTING/MGMT/ICMP`, `policy-map M3-COPP` dưới `control-plane`; `login block-for 120 attempts 5 within 60` | Bảo vệ CPU router trước flood ICMP/SSH. Lớp định tuyến/VPN (BGP, OSPF, BFD, IKE, ESP) chỉ police với `exceed-action transmit` nên không bao giờ làm rớt neighbor |
+| `wan_antispoof` | ACL `M3-WAN-ANTISPOOF` vào trên cổng WAN: chặn RFC1918, loopback, 0/8, link-local, CGNAT, multicast, class E | BCP 38 phía vào. Không dùng uRPF strict vì iBGP RTR01-RTR02 và chi nhánh dual-WAN tạo đường bất đối xứng; uRPF loose không chặn được RFC1918. Dải TEST-NET (192.0.2/24, 198.51.100/24, 203.0.113/24) là "Internet" của lab nên không bị chặn |
+| `ipv6_fhs` | `ipv6 nd raguard policy M3-RA-HOST/M3-RA-ROUTER`, `ipv6 dhcp guard policy M3-DHCP6-CLIENT/M3-DHCP6-SERVER` | Cổng máy trạm không được phát RA/DHCPv6 server; uplink tin cậy dùng vai trò router/server. Bổ sung cho DAI (chỉ IPv4). Cần image switch hỗ trợ IPv6 FHS; vIOS-L2 hiện tại từ chối |
+
+Tắt toàn bộ cờ thì `render_security.py` sinh lại đúng bản 18/11 (có test).
+
 ## Giới hạn cần bảo vệ trong báo cáo
 
 ACL SVI không chặn được hai máy cùng broadcast domain hoặc giả mạo IP của máy quản
-trị trong chính VLAN 99. DAI là IPv4; không thay thế IPv6 RA Guard/ND inspection.
+trị trong chính VLAN 99. DAI là IPv4; IPv6 RA Guard/DHCPv6 Guard đã được sinh nhưng
+chỉ có hiệu lực trên image switch hỗ trợ, và chưa có IPv6 ND inspection/Source Guard.
 TCP `established`/UDP service-reply chỉ là lọc stateless, server đã bị chiếm có thể
 lạm dụng rule trả lời. ZBF edge không sửa giới hạn này cho liên VLAN. Production
 cần firewall giữa zones, IP Source Guard/802.1X và IPv6 first-hop security theo

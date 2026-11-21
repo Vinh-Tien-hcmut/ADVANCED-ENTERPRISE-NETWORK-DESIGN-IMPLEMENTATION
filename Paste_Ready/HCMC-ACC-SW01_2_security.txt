@@ -1,0 +1,161 @@
+! Cấu hình bổ sung của TV3: HCMC-ACC-SW01
+! Áp dụng SAU khi TV1/TV2 hoàn thành topology, định tuyến và thiết lập SSH ban đầu.
+! Sinh bởi Automation/render_security.py; chưa phải startup-config xuất từ lab đã kiểm chứng.
+! Áp dụng lần đầu trên lab sạch; cập nhật ACL bằng thay thế có kiểm soát, tránh nối luật tùy tiện.
+ip domain name tvi.lab
+ip ssh version 2
+ip ssh time-out 30
+ip ssh authentication-retries 2
+no ip http server
+no ip http secure-server
+no snmp-server
+no service pad
+service timestamps log datetime msec
+service timestamps debug datetime msec
+login block-for 120 attempts 5 within 60
+login on-failure log
+aaa new-model
+radius server TVI-RADIUS-1
+ address ipv4 10.1.160.10 auth-port 1812 acct-port 1813
+ ! NHAP TAY trong radius server TVI-RADIUS-1: key <RADIUS_KEY>  (giong clients.conf cua FreeRADIUS)
+exit
+aaa group server radius TVI-RADIUS
+ server name TVI-RADIUS-1
+ ip radius source-interface Vlan99
+exit
+aaa authentication login default group TVI-RADIUS local
+aaa authentication login CONSOLE local
+aaa authorization exec default group TVI-RADIUS local
+aaa accounting exec default start-stop group TVI-RADIUS
+! NHAP TAY truoc: ntp authentication-key 1 md5 <NTP_KEY>  (giong /etc/chrony/tvi.keys tren SRV01)
+ntp authenticate
+ntp trusted-key 1
+ntp server 10.1.160.10 key 1
+logging host 10.1.160.10
+logging trap informational
+banner motd ^Unauthorized access to TVI Corporate Infrastructure is prohibited.^
+ip access-list standard ACL-MGMT-VTY
+ permit host 10.1.252.100
+ deny any log
+exit
+ipv6 access-list ACL-MGMT-VTY6
+ permit ipv6 host 2001:db8:1:99::100 any
+ deny ipv6 any any log
+exit
+line vty 0 4
+ transport input ssh
+ login authentication default
+ access-class ACL-MGMT-VTY in
+ ipv6 access-class ACL-MGMT-VTY6 in
+ exec-timeout 5 0
+exit
+line vty 5 15
+ transport input ssh
+ login authentication default
+ access-class ACL-MGMT-VTY in
+ ipv6 access-class ACL-MGMT-VTY6 in
+ exec-timeout 5 0
+exit
+line console 0
+ exec-timeout 10 0
+ logging synchronous
+ login authentication CONSOLE
+exit
+ip dhcp snooping
+ip dhcp snooping vlan 10,20,30,60,40,50,80,70
+no ip dhcp snooping information option
+ip arp inspection vlan 10,20,30,60,40,50,80,70
+vlan 999
+ name BLACKHOLE
+exit
+ipv6 nd raguard policy M3-RA-HOST
+ device-role host
+exit
+ipv6 nd raguard policy M3-RA-ROUTER
+ device-role router
+exit
+ipv6 dhcp guard policy M3-DHCP6-CLIENT
+ device-role client
+exit
+ipv6 dhcp guard policy M3-DHCP6-SERVER
+ device-role server
+exit
+interface GigabitEthernet0/0
+ ip dhcp snooping trust
+ ip arp inspection trust
+ ipv6 nd raguard attach-policy M3-RA-ROUTER
+ ipv6 dhcp guard attach-policy M3-DHCP6-SERVER
+exit
+interface GigabitEthernet0/1
+ ip dhcp snooping trust
+ ip arp inspection trust
+ ipv6 nd raguard attach-policy M3-RA-ROUTER
+ ipv6 dhcp guard attach-policy M3-DHCP6-SERVER
+exit
+interface GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 90
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ ip dhcp snooping limit rate 15
+ ip dhcp snooping trust
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-SERVER
+exit
+interface GigabitEthernet0/3
+ switchport mode access
+ switchport access vlan 10
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
+exit
+interface GigabitEthernet1/0
+ switchport mode access
+ switchport access vlan 20
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
+exit
+interface GigabitEthernet1/1
+ switchport mode access
+ switchport access vlan 30
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ ip dhcp snooping limit rate 15
+ ipv6 nd raguard attach-policy M3-RA-HOST
+ ipv6 dhcp guard attach-policy M3-DHCP6-CLIENT
+exit
+interface GigabitEthernet1/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+exit
+interface GigabitEthernet1/3
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+exit

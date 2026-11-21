@@ -268,7 +268,9 @@ def connect(device: Device, creds: Credentials, timeout: int = 10):
                           username=creds.username, password=creds.password, secret=creds.enable_secret or "",
                           conn_timeout=timeout, auth_timeout=timeout, banner_timeout=timeout,
                           timeout=timeout, ssh_strict=True, system_host_keys=True,
-                          allow_agent=False, use_keys=False)
+                          allow_agent=False, use_keys=False,
+                          # show running-config có ACL dài trên vIOS tải nặng vượt mặc định 10 s của netmiko.
+                          read_timeout_override=max(timeout, 30))
     try:
         if not conn.check_enable_mode():
             conn.enable()

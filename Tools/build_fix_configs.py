@@ -152,6 +152,13 @@ def switch_ospf(text: str) -> str:
     return LF.join(out) + LF
 
 
+def build_switch_security() -> None:
+    """Paste_Ready/<switch>_2_security.txt từ Member3_Overlays (ACL SVI, snooping, DAI, port-security)."""
+    for path in sorted((CFG / "Member3_Overlays").glob("*.cfg")):
+        if "-SW" in path.stem:
+            write(PASTE / f"{path.stem}_2_security.txt", read(path))
+
+
 def build_switches() -> None:
     for host, folder in SWITCHES.items():
         cfg_path = CFG / folder / f"{host}.cfg"
@@ -245,5 +252,6 @@ def build_isps() -> None:
 if __name__ == "__main__":
     build_routers()
     build_switches()
+    build_switch_security()
     build_isps()
     print("Xong: router, switch OSPF, ISP, Paste_Ready.")

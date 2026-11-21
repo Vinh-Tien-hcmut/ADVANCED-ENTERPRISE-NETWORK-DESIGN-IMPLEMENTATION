@@ -15,3 +15,7 @@ Tools/make_zip.py
 Tools/repo_inspector.py
 TVI_Config_Skeletons_Text.txt
 TVI_Config_Skeletons.zip
+
+# --- Lab local files ---
+Paste_Ready/chunks/
+*.unl

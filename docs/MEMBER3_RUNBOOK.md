@@ -128,7 +128,17 @@ python3 Automation/traffic_probe.py receive --host <HQ_ENG_IP> --port 5004 --sec
 python3 Automation/traffic_probe.py send --host <HQ_ENG_IP> --port 5004 --seconds 60 --mbps 2 --size 1200
 ```
 
-Probe không tự set TOS/DSCP. Sender in số gói và payload Mbps; receiver in số gói
+Mặc định probe không set TOS/DSCP (để chứng minh router tự đánh dấu). `--dscp ef|af31|af21|cs1`
+chỉ dùng ở đoạn mạng tin cậy marking của host. Tính loss/jitter từng luồng:
+
+```bash
+python3 Automation/traffic_probe.py send --host 10.1.160.30 --port 16384 --seconds 60 --mbps 1 --size 160 > voice_send.json
+python3 Automation/traffic_probe.py receive --host 10.1.160.30 --port 16384 --seconds 70 > voice_recv.json   # trên SRV01
+python3 Automation/traffic_probe.py report --label voice --sender-json voice_send.json --receiver-json voice_recv.json
+```
+
+Nếu SRV01 chưa có .30, thêm tạm `sudo ip addr add 10.1.160.30/24 dev <nic>` trước bài đo, xóa sau.
+Sender in số gói và payload Mbps; receiver in số gói
 duy nhất, sequence gap và jitter theo bộ lọc kiểu RFC3550. Internal gap không đếm
 mất gói trước packet đầu/sau packet cuối; đối chiếu sender packet count khi tính
 loss toàn bài. Jitter không phải one-way latency và không chứng minh LLQ nếu thiếu
@@ -176,6 +186,17 @@ không thuộc Voice vẫn bị remark thành default và không chứng minh vo
 
 Rehearsal trước demo; chuẩn bị tải congestion và terminal capture sẵn. FO-01–05 do
 cả nhóm đo trên lab; không dùng thời gian mock SSH làm thời gian hội tụ mạng.
+
+## RADIUS và NTP auth (nâng cấp 20/11)
+
+1. Trên HCMC-SRV01: `sudo bash Configurations/HQ_Startup_Configs/HCMC-SRV01_radius_ntp_setup.sh`
+   (script hỏi RADIUS key, NTP key, user/mật khẩu admin bằng `read -s`, không ghi vào repo).
+2. Nạp overlay: `python Automation/deploy_config.py --limit <host>`, rồi gõ tay các dòng
+   `! NHAP TAY` mà script in ra (`key <RADIUS_KEY>`, `ntp authentication-key 1 md5 <NTP_KEY>`).
+3. Kiểm tra: `test aaa group TVI-RADIUS <user> <pass> new-code` (gõ tay, không chụp mật khẩu),
+   `show aaa servers`, `show ntp associations detail` (authenticated). Thu bằng
+   `python Automation/collect_evidence.py --ids SE-13,SE-14`.
+4. Nếu RADIUS chết: SSH vẫn vào bằng user local; console luôn dùng local (`CONSOLE`).
 
 ## Rollback
 

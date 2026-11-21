@@ -1,0 +1,102 @@
+Unauthorized access to TVI Corporate Infrastructure is prohibited.
+ GigabitEthernet0/0 
+
+  Service-policy output: M3-WAN-SHAPE
+
+    Class-map: class-default (match-any)  
+      21176 packets, 2496518 bytes
+      5 minute offered rate 1000 bps, drop rate 0000 bps
+      Match: any 
+      Queueing
+      queue limit 64 packets
+      (queue depth/total drops/no-buffer drops) 0/0/0
+      (pkts output/bytes output) 21176/2664070
+      shape (average) cir 10000000, bc 40000, be 40000
+      target shape rate 10000000
+
+      Service-policy : M3-WAN-CHILD
+
+        queue stats for all priority classes:
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 0/0
+
+        Class-map: M3-VOICE (match-any)  
+          0 packets, 0 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match:  dscp ef (46)
+            0 packets, 0 bytes
+            5 minute rate 0 bps
+          Priority: 30% (3000 kbps), burst bytes 75000, b/w exceed drops: 0
+          
+
+        Class-map: M3-VIDEO (match-any)  
+          0 packets, 0 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match:  dscp af31 (26)
+            0 packets, 0 bytes
+            5 minute rate 0 bps
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 0/0
+          bandwidth 20% (2000 kbps)
+
+        Class-map: M3-SIGNAL (match-any)  
+          0 packets, 0 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match:  dscp cs3 (24)
+            0 packets, 0 bytes
+            5 minute rate 0 bps
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 0/0
+          bandwidth 5% (500 kbps)
+
+        Class-map: M3-CRITICAL (match-any)  
+          0 packets, 0 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match:  dscp af21 (18)
+            0 packets, 0 bytes
+            5 minute rate 0 bps
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 0/0
+          bandwidth 20% (2000 kbps)
+
+        Class-map: M3-CONTROL (match-any)  
+          17887 packets, 2054203 bytes
+          5 minute offered rate 1000 bps, drop rate 0000 bps
+          Match:  dscp cs6 (48)
+            17887 packets, 2054203 bytes
+            5 minute rate 1000 bps
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 17887/2221069
+          bandwidth 5% (500 kbps)
+
+        Class-map: M3-BULK (match-any)  
+          0 packets, 0 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match:  dscp cs1 (8)
+            0 packets, 0 bytes
+            5 minute rate 0 bps
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops) 0/0/0
+          (pkts output/bytes output) 0/0
+          bandwidth 5% (500 kbps)
+
+        Class-map: class-default (match-any)  
+          3289 packets, 442315 bytes
+          5 minute offered rate 0000 bps, drop rate 0000 bps
+          Match: any 
+          Queueing
+          queue limit 64 packets
+          (queue depth/total drops/no-buffer drops/flowdrops) 0/0/0/0
+          (pkts output/bytes output) 3289/443001
+          Fair-queue: per-flow queue limit 16 packets
