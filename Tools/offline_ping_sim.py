@@ -435,10 +435,15 @@ class Net:
                 if rest[0] == "Null0":
                     rib[d].append((net, 1, 0, None, "Null0", "S"))
                 else:
+                    # ip route <net> <mask> [<intf>] [<next-hop>] [<AD>] [track N] [name X] [permanent]
                     oif = norm(rest[0]) if rest[0][0].isalpha() else None
-                    nh = rest[-1] if len(rest) > 1 or not oif else None
+                    args = rest[1:] if oif else rest
+                    nh = args[0] if args and re.fullmatch(r"[\d.]+", args[0]) and "." in args[0] else None
+                    args = args[1:] if nh else args
+                    ad = int(args[0]) if args and args[0].isdigit() else 1
+                    # IP SLA không mô phỏng được: coi track là up khi cổng ra còn up.
                     if not oif or self.up(d, oif):
-                        rib[d].append((net, 1, 0, nh, oif, "S"))
+                        rib[d].append((net, ad, 0, nh, oif, "S"))
             if dev.default_gw:
                 rib[d].append((ipa.ip_network("0.0.0.0/0"), 1, 0, dev.default_gw, None, "S"))
         return rib

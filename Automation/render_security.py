@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import ipaddress
 from pathlib import Path
 
@@ -252,6 +253,9 @@ def edge_security(profile: dict, model: dict) -> list[str]:
             for port in (500, 4500):
                 lines += [f" permit udp host {vpn_peer} eq {port} host {local} eq {port}"]
             lines += [f" permit esp host {vpn_peer} host {local}"]
+        if feature(model, 'bfd_wan'):
+            # BFD single-hop với ISP (TV2 task 7): control 3784 từ ISP; echo 3785 do chính router gửi, ISP phản xạ lại.
+            lines += [f" permit udp host {peer} host {local} eq 3784", f" permit udp host {local} host {local} eq 3785"]
         # self->OUTSIDE không inspect nên echo-reply của ping do router phát phải được mở tường minh.
         lines += [f" permit icmp any host {local} unreachable", f" permit icmp any host {local} time-exceeded",
                   f" permit icmp any host {local} echo-reply"]
@@ -309,6 +313,18 @@ def wan_antispoof(profile: dict, model: dict) -> list[str]:
     return lines
 
 
+def with_t5(profile: dict, model: dict) -> dict:
+    """Thêm tunnel T5 Hà Nội - Đà Nẵng (TV2 task 10) vào hồ sơ router khi bật cờ t5."""
+    t5 = profile.get('t5')
+    if not (t5 and feature(model, 't5')):
+        return profile
+    merged = copy.deepcopy(profile)
+    wan = merged['wan'][t5['wan']]
+    wan['vpn_peers'] = wan['vpn_peers'] + [t5['peer']]
+    merged['tunnels'] = merged['tunnels'] + [t5['tunnel']]
+    return merged
+
+
 def render_device(device: Device, model: dict) -> str:
     """Ghép cấu hình bổ sung cho một thiết bị dựa trên cấu hình nền của các thành viên."""
     site = model['sites'][device.site]
@@ -321,7 +337,7 @@ def render_device(device: Device, model: dict) -> str:
         if device.role != 'access-switch':
             lines += segmentation(site, model)
     if device.hostname in model['routers']:
-        profile = model['routers'][device.hostname]
+        profile = with_t5(model['routers'][device.hostname], model)
         lines += qos(profile, model) + edge_security(profile, model) + wan_antispoof(profile, model) + control_plane(model)
     return '\n'.join(lines) + '\n'
 

@@ -3,6 +3,7 @@ import copy
 import socket
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -141,6 +142,24 @@ class SecurityUpgradeTests(unittest.TestCase):
         rules = security.server_acl(self.model["sites"]["HCMC"], self.model)
         self.assertIn("permit udp host 10.1.160.10 eq 1812 10.2.0.0 0.0.255.255", rules)
 
+    def test_zbf_allows_bfd_with_isp(self):
+        """ZBF self mở BFD control từ ISP và echo do router tự phản xạ (TV2 task 7)."""
+        rules = security.edge_security(self.model["routers"]["HANOI-RND-RTR01"], self.model)
+        self.assertIn(" permit udp host 203.0.113.5 host 203.0.113.6 eq 3784", rules)
+        self.assertIn(" permit udp host 198.51.100.6 host 198.51.100.6 eq 3785", rules)
+
+    def test_t5_tunnel_is_zoned_and_ipsec_allowed(self):
+        """Tunnel3 (T5) thuộc zone INSIDE và IKE/ESP giữa Hà Nội - Đà Nẵng được mở ở cả hai đầu."""
+        hanoi = security.render_device(self.devices["HANOI-RND-RTR01"], self.model)
+        danang = security.render_device(self.devices["DANANG-LOG-RTR01"], self.model)
+        self.assertIn("interface Tunnel3\n zone-member security INSIDE", hanoi)
+        self.assertIn("permit esp host 203.0.113.10 host 203.0.113.6", hanoi)
+        self.assertIn("permit esp host 203.0.113.6 host 203.0.113.10", danang)
+        self.assertNotIn("Tunnel3", security.render_device(self.devices["HCMC-EDGE-RTR01"], self.model))
+        model = copy.deepcopy(self.model)
+        model["features"]["t5"] = False
+        self.assertNotIn("Tunnel3", security.render_device(self.devices["HANOI-RND-RTR01"], model))
+
     def test_repo_has_no_real_secret(self):
         """Không có mật khẩu/khóa thật trong cấu hình và tài liệu."""
         self.assertEqual(secret_scan.scan(), [])
@@ -158,6 +177,20 @@ class ProbeUpgradeTests(unittest.TestCase):
         sock = Mock()
         probe.set_dscp(sock, socket.AF_INET, "ef")
         sock.setsockopt.assert_called_once_with(socket.IPPROTO_IP, socket.IP_TOS, 184)
+
+
+class SimulatorTests(unittest.TestCase):
+    def test_floating_static_with_track(self):
+        """Route tĩnh dạng '<intf> <nh> <AD> track N' giữ đúng next-hop và AD, không lấy số track làm next-hop."""
+        import offline_ping_sim as sim
+        dev = sim.Dev("R")
+        sim.parse(dev, "ip route 0.0.0.0 0.0.0.0 Gi0/0 203.0.113.1 250 track 101\n"
+                       "ip route 203.0.113.10 255.255.255.255 Gi0/0 203.0.113.5\nip route 10.2.0.0 255.255.0.0 Null0\n")
+        stub = types.SimpleNamespace(devs={"R": dev}, connected=lambda d: [], up=lambda d, n: True)
+        routes = {str(r[0]): r for r in sim.Net.build_rib(stub)["R"]}
+        self.assertEqual(routes["0.0.0.0/0"][1:5], (250, 0, "203.0.113.1", "GigabitEthernet0/0"))
+        self.assertEqual(routes["203.0.113.10/32"][1:4], (1, 0, "203.0.113.5"))
+        self.assertEqual(routes["10.2.0.0/16"][4], "Null0")
 
 
 if __name__ == "__main__":
