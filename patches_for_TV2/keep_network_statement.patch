@@ -1,0 +1,12 @@
+--- a/Tools/tv2_routing_generator.py	2026-11-21 10:23:37.412061264 +0000
++++ b/Tools/tv2_routing_generator.py	2026-11-21 10:24:03.887547344 +0000
+@@ -517,7 +517,8 @@
+     cfg += [
+         " !",
+         " address-family ipv4",
+-        f"  aggregate-address {site.v4_aggregate.network_address} {site.v4_aggregate.netmask} summary-only",
++        # Giữ 'network' (có route Null0 khớp chính xác) thay cho aggregate-address không có route con (TV2 việc #2)
++        f"  network {site.v4_aggregate.network_address} mask {site.v4_aggregate.netmask}",
+     ]
+     for w in router.wans:
+         cfg += [

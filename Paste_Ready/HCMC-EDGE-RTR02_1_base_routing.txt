@@ -9,34 +9,57 @@ interface GigabitEthernet0/1
  description H3 to HCMC-CORE-SW01 Gi0/1
  ip address 10.1.254.9 255.255.255.252
  ipv6 address 2001:db8:1:fe::4/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/2
  description H4 to HCMC-CORE-SW02 Gi0/1
  ip address 10.1.254.13 255.255.255.252
  ipv6 address 2001:db8:1:fe::6/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/3
  description H5 to HCMC-EDGE-RTR01 Gi0/3
  ip address 10.1.254.18 255.255.255.252
  ipv6 address 2001:db8:1:fe::9/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
-! HCMC-EDGE-RTR02 - Member 2 (OSPF/BGP/IPsec/NAT) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+! HCMC-EDGE-RTR02 - Member 2 (OSPF/BGP/WAN/IPsec/NAT) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+! Lưu ý: EVPN-VXLAN là mục thiết kế/PoC riêng (Task 11), không giả vờ cấu hình trên vIOS.
 !
-! --- [BASE] Loopback0 + WAN (TV2) ---
+! --- [BASE + TASK 7/8] Loopback0, WAN, BFD & IP SLA ---
 ip cef
 ipv6 unicast-routing
 ipv6 cef
 interface Loopback0
  description Router-ID / BGP+OSPF source
  ip address 10.1.255.2 255.255.255.255
- ipv6 address 2001:db8:1:ff::2/128
+ ipv6 address 2001:db8:1:ffff::2/128
 interface Gi0/0
  description WAN to ISP AS64501
  ip address 198.51.100.2 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
+ip sla 102
+ icmp-echo 198.51.100.1 source-interface Gi0/0
+ threshold 500
+ timeout 1000
+ frequency 2
+ip sla schedule 102 life forever start-time now
+track 102 ip sla 102 reachability
+ delay down 2 up 4
+ip route 0.0.0.0 0.0.0.0 Gi0/0 198.51.100.1 252 track 102
 !
-! --- [POLICY] Prefix-list & Route-map ---
+! --- [TASK 9] Prefix-list (Bogon + Aggregate) & Route-map ---
 ip prefix-list DEFAULT_ONLY seq 5 permit 0.0.0.0/0
+ip prefix-list BOGON_V4 seq 5 deny 0.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 10 deny 10.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 15 deny 127.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 20 deny 169.254.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 25 deny 172.16.0.0/12 le 32
+ip prefix-list BOGON_V4 seq 30 deny 192.168.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 35 deny 224.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 40 deny 240.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 100 permit 0.0.0.0/0 le 32
 ip prefix-list TVI_AGGREGATES seq 5 permit 10.1.0.0/16
 ip prefix-list TVI_AGGREGATES seq 10 permit 10.2.0.0/16
 ip prefix-list TVI_AGGREGATES seq 15 permit 10.3.0.0/16
@@ -58,12 +81,13 @@ route-map RM_TUNNEL6_IN_100 permit 10
 route-map RM_BGP_V6_TO_OSPF permit 10
  match ipv6 address prefix-list V6_REMOTE_SITES
 !
-! --- [STEP 6] IPSEC + GRE TUNNEL ---
+! --- [TASK 5, 6, 10] IPSEC (WITH DPD) + GRE TUNNEL ---
 crypto isakmp policy 10
  encr aes 256
  hash sha
  authentication pre-share
  group 14
+crypto isakmp keepalive 10 3 periodic
 ! NHAP TAY tren console: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 198.51.100.6
 ! NHAP TAY tren console: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 198.51.100.10
 crypto ipsec transform-set TS_AES256 esp-aes 256 esp-sha-hmac
@@ -71,9 +95,9 @@ crypto ipsec transform-set TS_AES256 esp-aes 256 esp-sha-hmac
 crypto ipsec profile IPSEC_PROF
  set transform-set TS_AES256
 interface Tunnel1
- description GRE/IPsec to HANOI-RND-RTR01
+ description T3 GRE/IPsec to HANOI-RND-RTR01
  ip address 10.0.1.9 255.255.255.252
- ipv6 address 2001:db8:0:1::4/127
+ ipv6 address 2001:db8:fe:3::/127
  tunnel source Gi0/0
  tunnel destination 198.51.100.6
  tunnel protection ipsec profile IPSEC_PROF
@@ -81,11 +105,12 @@ interface Tunnel1
  ip tcp adjust-mss 1360
  ipv6 mtu 1400
  ipv6 tcp adjust-mss 1340
+ bfd interval 300 min_rx 300 multiplier 3
 ip route 198.51.100.6 255.255.255.255 Gi0/0 198.51.100.1
 interface Tunnel2
- description GRE/IPsec to DANANG-LOG-RTR01
+ description T4 GRE/IPsec to DANANG-LOG-RTR01
  ip address 10.0.1.13 255.255.255.252
- ipv6 address 2001:db8:0:1::6/127
+ ipv6 address 2001:db8:fe:4::/127
  tunnel source Gi0/0
  tunnel destination 198.51.100.10
  tunnel protection ipsec profile IPSEC_PROF
@@ -93,12 +118,14 @@ interface Tunnel2
  ip tcp adjust-mss 1360
  ipv6 mtu 1400
  ipv6 tcp adjust-mss 1340
+ bfd interval 300 min_rx 300 multiplier 3
 ip route 198.51.100.10 255.255.255.255 Gi0/0 198.51.100.1
 !
-! --- [STEP 5] OSPFv2 & OSPFv3 (UNDERLAY) ---
+! --- [TASK 5 & 7] OSPFv2 & OSPFv3 + BFD ---
 router ospf 1
  router-id 10.1.255.2
  auto-cost reference-bandwidth 100000
+ bfd all-interfaces
  passive-interface default
  no passive-interface Gi0/1
  no passive-interface Gi0/2
@@ -118,73 +145,70 @@ interface Loopback0
  ipv6 ospf 1 area 0
 interface Gi0/1
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 interface Gi0/2
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 interface Gi0/3
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 !
-! --- [STEP 6] BGP (OVERLAY) ---
+! --- [TASK 5, 7, 9] BGP DUAL-STACK + BFD + HARDENING ---
 router bgp 65001
  bgp router-id 10.1.255.2
  bgp log-neighbor-changes
  no bgp default ipv4-unicast
- timers bgp 3 9
  neighbor 198.51.100.1 remote-as 64501
  neighbor 198.51.100.1 description ISP AS64501
+ neighbor 198.51.100.1 fall-over bfd
  neighbor 10.0.1.10 remote-as 65002
- neighbor 10.0.1.10 description HANOI-RND-RTR01 Tunnel1 v4
- neighbor 2001:db8:0:1::5 remote-as 65002
- neighbor 2001:db8:0:1::5 description HANOI-RND-RTR01 Tunnel1 v6
+ neighbor 10.0.1.10 description HANOI-RND-RTR01 T3 v4
+ neighbor 10.0.1.10 fall-over bfd
+ neighbor 2001:db8:fe:3::1 remote-as 65002
+ neighbor 2001:db8:fe:3::1 description HANOI-RND-RTR01 T3 v6
  neighbor 10.0.1.14 remote-as 65003
- neighbor 10.0.1.14 description DANANG-LOG-RTR01 Tunnel2 v4
- neighbor 2001:db8:0:1::7 remote-as 65003
- neighbor 2001:db8:0:1::7 description DANANG-LOG-RTR01 Tunnel2 v6
+ neighbor 10.0.1.14 description DANANG-LOG-RTR01 T4 v4
+ neighbor 10.0.1.14 fall-over bfd
+ neighbor 2001:db8:fe:4::1 remote-as 65003
+ neighbor 2001:db8:fe:4::1 description DANANG-LOG-RTR01 T4 v6
  neighbor 10.1.255.1 remote-as 65001
  neighbor 10.1.255.1 description iBGP HCMC-EDGE-RTR01
  neighbor 10.1.255.1 update-source Loopback0
- neighbor 2001:db8:1:ff::1 remote-as 65001
- neighbor 2001:db8:1:ff::1 description iBGP HCMC-EDGE-RTR01
- neighbor 2001:db8:1:ff::1 update-source Loopback0
+ neighbor 10.1.255.1 fall-over bfd
+ neighbor 2001:db8:1:ffff::1 remote-as 65001
+ neighbor 2001:db8:1:ffff::1 description iBGP HCMC-EDGE-RTR01
+ neighbor 2001:db8:1:ffff::1 update-source Loopback0
  !
  address-family ipv4
-  network 10.1.0.0 mask 255.255.0.0
+  aggregate-address 10.1.0.0 255.255.0.0 summary-only
   neighbor 198.51.100.1 activate
+  neighbor 198.51.100.1 prefix-list BOGON_V4 in
   neighbor 198.51.100.1 route-map RM_ISP_IN_100 in
   neighbor 198.51.100.1 route-map RM_ISP_OUT out
+  neighbor 198.51.100.1 maximum-prefix 16 80
   neighbor 10.0.1.10 activate
   neighbor 10.0.1.10 route-map RM_TUNNEL_IN_100 in
+  neighbor 10.0.1.10 maximum-prefix 64 80
   neighbor 10.0.1.14 activate
   neighbor 10.0.1.14 route-map RM_TUNNEL_IN_100 in
+  neighbor 10.0.1.14 maximum-prefix 64 80
   neighbor 10.1.255.1 activate
   neighbor 10.1.255.1 next-hop-self
  exit-address-family
  !
  address-family ipv6
   network 2001:db8:1::/48
-  neighbor 2001:db8:0:1::5 activate
-  neighbor 2001:db8:0:1::5 route-map RM_TUNNEL6_IN_100 in
-  neighbor 2001:db8:0:1::7 activate
-  neighbor 2001:db8:0:1::7 route-map RM_TUNNEL6_IN_100 in
-  neighbor 2001:db8:1:ff::1 activate
-  neighbor 2001:db8:1:ff::1 next-hop-self
+  neighbor 2001:db8:fe:3::1 activate
+  neighbor 2001:db8:fe:3::1 route-map RM_TUNNEL6_IN_100 in
+  neighbor 2001:db8:fe:3::1 maximum-prefix 64 80
+  neighbor 2001:db8:fe:4::1 activate
+  neighbor 2001:db8:fe:4::1 route-map RM_TUNNEL6_IN_100 in
+  neighbor 2001:db8:fe:4::1 maximum-prefix 64 80
+  neighbor 2001:db8:1:ffff::1 activate
+  neighbor 2001:db8:1:ffff::1 next-hop-self
  exit-address-family
 !
 ip route 10.1.0.0 255.255.0.0 Null0

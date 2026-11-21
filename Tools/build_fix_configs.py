@@ -37,6 +37,10 @@ SWITCHES = {
     "DANANG-LOG-SW01": "DaNang_Startup_Configs",
 }
 LF = "\n"
+# Task 7 (phối hợp TV2): timer OSPF về mặc định (10/40), hội tụ nhanh bằng BFD giống router của TV2.
+# Đặt False (hoặc chạy với --no-switch-bfd) nếu vIOS-L2 không hỗ trợ BFD: khi đó chỉ còn timer mặc định.
+SWITCH_BFD = True
+BFD_LINE = " bfd interval 300 min_rx 300 multiplier 3"   # trùng BFD_TX_MS/RX_MS/MULTIPLIER trong tv2_routing_generator.py
 
 
 def read(path: Path) -> str:
@@ -90,8 +94,10 @@ def router_base(host: str, links: list) -> str:
             f" description {desc}",
             f" ip address {ip} {mask}",
             f" ipv6 address {v6}",
-            " no shutdown",
         ]
+        if SWITCH_BFD:
+            lines.append(BFD_LINE)  # cần có thì phiên BFD với switch mới lên (router đã có 'bfd all-interfaces' dưới OSPF)
+        lines.append(" no shutdown")
     return LF.join(lines) + LF
 
 
@@ -138,14 +144,21 @@ def switch_ospf(text: str) -> str:
     site = rid.split(".")[1]
     out = [MARK, "router ospf 1", f" router-id {rid}", " auto-cost reference-bandwidth 100000", " passive-interface default"]
     out += [f" no passive-interface {n}" for n in p2p]
+    if SWITCH_BFD:
+        out += [" bfd all-interfaces"]
     out += [f" network 10.{site}.0.0 0.0.255.255 area 0", "!", "ipv6 router ospf 1", f" router-id {rid}", " passive-interface default"]
+    if SWITCH_BFD:
+        out += [" bfd all-interfaces"]
     out += [f" no passive-interface {n}" for n in p2p]
     out += ["!", "interface Loopback0", " ipv6 ospf 1 area 0"]
     for n in p2p:
-        out += [f"interface {n}", " ip ospf network point-to-point", " ip ospf hello-interval 1", " ip ospf dead-interval 3"]
+        # timer OSPF để mặc định (không còn hello 1 / dead 3): tránh flap trên EVE CE, BFD lo phát hiện lỗi nhanh
+        out += [f"interface {n}", " ip ospf network point-to-point"]
+        if SWITCH_BFD:
+            out += [BFD_LINE]
         if n == "Vlan900":
             out += [" ipv6 enable"]
-        out += [" ipv6 ospf 1 area 0", " ipv6 ospf network point-to-point", " ipv6 ospf hello-interval 1", " ipv6 ospf dead-interval 3"]
+        out += [" ipv6 ospf 1 area 0", " ipv6 ospf network point-to-point"]
     for n in svis:
         out += [f"interface {n}", " ipv6 ospf 1 area 0"]
     out += ["!"]
@@ -250,6 +263,9 @@ def build_isps() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+    if "--no-switch-bfd" in sys.argv:
+        SWITCH_BFD = False
     build_routers()
     build_switches()
     build_switch_security()

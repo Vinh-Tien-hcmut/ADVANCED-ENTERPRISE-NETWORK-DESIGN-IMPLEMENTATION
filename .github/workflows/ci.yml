@@ -25,8 +25,11 @@ jobs:
         run: python render_security.py --check
       - name: Paste_Ready matches generators
         run: |
+          python Tools/generate_tv1_configs.py
           python Tools/build_fix_configs.py
           git diff --exit-code -- Paste_Ready Configurations
+      - name: TV1 configs consistent with IP_Schema
+        run: python Tools/check_tv1_configs.py
       - name: Offline ping simulation (policy + failover)
         run: python Tools/offline_ping_sim.py --report /tmp/Offline_Ping_Sim.md
       - name: Secret scan (no real passwords / PSK / keys in config files)

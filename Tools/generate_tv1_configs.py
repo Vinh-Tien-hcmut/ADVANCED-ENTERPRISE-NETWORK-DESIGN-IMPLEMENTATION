@@ -28,6 +28,9 @@ DHCP_SERVER_V6 = "2001:db8:1:90::10"
 AUTO_HOST_V4 = "10.1.252.100"           # HCMC-AUTO01
 AUTO_HOST_V6 = "2001:db8:1:99::100"
 HSRP_V6_OFFSET = 1000                   # nhóm HSRP IPv6 = 1000 + VLAN (IPv4 và IPv6 không dùng chung số nhóm)
+TRACK_DEFAULT_ROUTE = 20                # track của switch core: còn default route (do router biên phát qua OSPF) hay không
+TRACK_DECREMENT = 20                    # mất default route => priority HSRP 110 -> 90 (< 100 của switch kia) => chuyển active
+DHCP_SNOOP_RELAY_FIX = True             # tắt bằng --no-dhcp-fix nếu image báo lỗi cú pháp
 STATIC_VLANS = {90, 99}                 # không cấp DHCP, không helper-address
 SITE_KEYS = {"HCMC HQ": "HCMC", "Hanoi R&D Campus": "HANOI", "Da Nang Logistics Hub": "DANANG"}
 SITE_DIR = {"HCMC": "HQ_Startup_Configs", "HANOI": "Hanoi_Startup_Configs", "DANANG": "DaNang_Startup_Configs"}
@@ -295,6 +298,15 @@ def l3_base(sch, host, d):
         ip, mask = v4_addr(x4)
         out += ["interface Vlan900", f" description CORE_TRANSIT L3 to {xpeer} over Po1",
                 f" ip address {ip} {mask}", " no shutdown"]
+    if d["kind"] == "core":
+        out += ["! HSRP tracking (Task 8, phối hợp TV2): mất default route (ISP/WAN chết) thì hạ priority HSRP.",
+                "! Track ID 20 dùng cho switch; track 101-302 của TV2 là IP SLA trên router biên, không trùng.",
+                f"track {TRACK_DEFAULT_ROUTE} ip route 0.0.0.0 0.0.0.0 reachability",
+                " delay down 3 up 30"]
+        if DHCP_SNOOP_RELAY_FIX:
+            out += ["! Task 3: snooping + relay trên cùng switch L3 (FIX_NOTES #17): cho phép option 82 do chính relay chèn.",
+                    "ip dhcp relay information trust-all",
+                    "ip dhcp snooping information option allow-untrusted"]
     out.append("! TV2: OSPF (area 0, p2p, passive user SVIs) và BGP cấu hình ở phần Step 5/6 bên dưới.")
     return out
 
@@ -334,6 +346,8 @@ def svi_blocks(sch, host, d):
                     f" standby {v} preempt delay minimum 30", f" standby {v} timers 1 3",
                     f" standby {g6} ipv6 {e6['gw']}/64", f" standby {g6} priority {prio}",
                     f" standby {g6} preempt delay minimum 30", f" standby {g6} timers 1 3"]
+            out += [f" standby {v} track {TRACK_DEFAULT_ROUTE} decrement {TRACK_DECREMENT}",
+                    f" standby {g6} track {TRACK_DEFAULT_ROUTE} decrement {TRACK_DECREMENT}"]
         out.append(" no shutdown")
     return out
 
@@ -562,7 +576,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--schema", default=str(ROOT / "Diagrams" / "IP_Schema.xlsx"))
     ap.add_argument("--check", action="store_true", help="không ghi, exit 1 nếu file khác với bản sinh ra")
+    ap.add_argument("--no-dhcp-fix", action="store_true",
+                    help="không thêm 'relay information trust-all' / 'snooping information option allow-untrusted' (nếu image báo lỗi)")
     a = ap.parse_args(argv)
+    global DHCP_SNOOP_RELAY_FIX
+    DHCP_SNOOP_RELAY_FIX = not a.no_dhcp_fix
     sch = load_schema(a.schema)
     changed = write_all(sch, check=a.check)
     for p in changed:
