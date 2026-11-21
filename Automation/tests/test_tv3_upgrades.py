@@ -160,6 +160,24 @@ class SecurityUpgradeTests(unittest.TestCase):
         model["features"]["t5"] = False
         self.assertNotIn("Tunnel3", security.render_device(self.devices["HANOI-RND-RTR01"], model))
 
+    def test_overlay_keeps_tv1_dhcp_bfd_hsrp_track(self):
+        """Overlay TV3 nạp sau TV1 nên không được gỡ DHCP fix, BFD, timer OSPF hay HSRP track (TV1 task 3, 7, 8)."""
+        undo = ("no ip dhcp relay information", "no ip dhcp snooping information option allow-untrusted", "no bfd",
+                "ospf hello-interval", "ospf dead-interval", "no track", "no standby")
+        for host in self.model["switches"]:
+            text = security.render_device(self.devices[host], self.model)
+            self.assertFalse([line for line in text.splitlines() if line.strip().startswith(undo)], host)
+
+    def test_switch_acls_only_on_user_svis(self):
+        """ACL của TV3 chỉ gắn trên SVI người dùng; cổng routed và Vlan900 (đường BFD/OSPF) không bị lọc."""
+        for host in self.model["switches"]:
+            current = None
+            for line in security.render_device(self.devices[host], self.model).splitlines():
+                if line.startswith("interface "):
+                    current = line.split()[1]
+                elif line.startswith(" ip access-group") or line.startswith(" ipv6 traffic-filter"):
+                    self.assertRegex(current, r"^Vlan\d{2}$", f"{host} {current}")
+
     def test_repo_has_no_real_secret(self):
         """Không có mật khẩu/khóa thật trong cấu hình và tài liệu."""
         self.assertEqual(secret_scan.scan(), [])

@@ -8,13 +8,18 @@ tests:
   - {id: L2-04, folder: L2, hosts: [HCMC-CORE-SW01, HCMC-ACC-SW01], command: show spanning-tree vlan 10}
   - {id: L2-06, folder: L2, hosts: [HCMC-CORE-SW01, HANOI-RND-SW01, DANANG-LOG-SW01], command: show interfaces status}
   - {id: FH-01, folder: FHRP_DHCP, hosts: [HCMC-CORE-SW01, HCMC-CORE-SW02], command: show standby brief}
+  - {id: FH-06, folder: FHRP_DHCP, hosts: [HCMC-CORE-SW01, HANOI-RND-SW01], command: show track 20, needs: task 8}
+  - {id: FH-07, folder: FHRP_DHCP, hosts: [HCMC-CORE-SW01], command: show ip dhcp snooping | include Switch DHCP snooping is|Insertion of option|untrusted, needs: task 3}
+  - {id: FH-07, folder: FHRP_DHCP, hosts: [HCMC-ACC-SW01], command: show ip dhcp snooping binding, needs: task 3}
   - {id: OS-01, folder: OSPF, hosts: [HCMC-CORE-SW01, HCMC-EDGE-RTR01, DANANG-LOG-RTR01], command: show ip ospf neighbor}
   - {id: OS-02, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip route ospf}
   - {id: OS-03, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip ospf interface brief}
   - {id: OS-04, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-SW01], command: show ipv6 ospf neighbor}
   - {id: OS-05, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip route 0.0.0.0}
   - {id: OS-06, folder: OSPF, hosts: [HCMC-CORE-SW01, HCMC-EDGE-RTR01], command: show ipv6 route ospf, needs: task 5}
-  - {id: OS-07, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-RTR01], command: show bfd neighbors, needs: task 7}
+  - {id: OS-07, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-RTR01, HANOI-RND-SW01], command: show bfd neighbors, needs: task 7}
+  - {id: OS-08, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip ospf interface GigabitEthernet0/0 | include Timer intervals|BFD, needs: task 7}
+  - {id: OS-08, folder: OSPF, hosts: [HCMC-EDGE-RTR01], command: show ip ospf interface GigabitEthernet0/1 | include Timer intervals|BFD, needs: task 7}
   - {id: BG-01, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HCMC-EDGE-RTR02, HANOI-RND-RTR01, DANANG-LOG-RTR01], command: show ip bgp summary}
   - {id: BG-02, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR02], command: show ip bgp}
   - {id: BG-03, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show crypto isakmp sa}
