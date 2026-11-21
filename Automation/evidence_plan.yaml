@@ -14,7 +14,7 @@ tests:
   - {id: OS-04, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-SW01], command: show ipv6 ospf neighbor}
   - {id: OS-05, folder: OSPF, hosts: [HCMC-CORE-SW01], command: show ip route 0.0.0.0}
   - {id: OS-06, folder: OSPF, hosts: [HCMC-CORE-SW01, HCMC-EDGE-RTR01], command: show ipv6 route ospf, needs: task 5}
-  - {id: OS-07, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01], command: show bfd neighbors, needs: task 7}
+  - {id: OS-07, folder: OSPF, hosts: [HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-RTR01], command: show bfd neighbors, needs: task 7}
   - {id: BG-01, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HCMC-EDGE-RTR02, HANOI-RND-RTR01, DANANG-LOG-RTR01], command: show ip bgp summary}
   - {id: BG-02, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR02], command: show ip bgp}
   - {id: BG-03, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show crypto isakmp sa}
@@ -22,6 +22,11 @@ tests:
   - {id: BG-04, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01], command: show ip interface brief | include Tunnel}
   - {id: BG-08, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01], command: show ip nat translations}
   - {id: BG-09, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show crypto isakmp sa detail | include peer|DPD|keepalive, needs: task 6}
+  - {id: BG-10, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show track brief, needs: task 8}
+  - {id: BG-10, folder: BGP_WAN, hosts: [HCMC-EDGE-RTR01, HANOI-RND-RTR01], command: show ip sla statistics, needs: task 8}
+  - {id: BG-11, folder: BGP_WAN, hosts: [HANOI-RND-RTR01, DANANG-LOG-RTR01], command: show interfaces Tunnel3 | include Tunnel3|Internet address|destination, needs: task 10}
+  - {id: BG-11, folder: BGP_WAN, hosts: [HANOI-RND-RTR01, DANANG-LOG-RTR01], command: show crypto ipsec sa interface Tunnel3 | include peer|pkts, needs: task 10}
+  - {id: BG-12, folder: BGP_WAN, hosts: [HANOI-RND-RTR01], command: show ip bgp neighbors 203.0.113.5 | include BGP state|Maximum prefixes|prefix-list|BFD, needs: task 9}
   - {id: SE-01, folder: Security, hosts: [HCMC-CORE-SW01], command: show access-lists M3-V50-4}
   - {id: SE-02, folder: Security, hosts: [HCMC-CORE-SW01], command: show access-lists M3-V40-4}
   - {id: SE-03, folder: Security, hosts: [HCMC-EDGE-RTR01], command: show access-lists ACL-MGMT-VTY}

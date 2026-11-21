@@ -112,6 +112,9 @@ IPv6 nội bộ qua GRE có thể dùng sau khi thành viên 2 hoàn thành MP-B
 | `wan_antispoof` | ACL `M3-WAN-ANTISPOOF` vào trên cổng WAN: chặn RFC1918, loopback, 0/8, link-local, CGNAT, multicast, class E | BCP 38 phía vào. Không dùng uRPF strict vì iBGP RTR01-RTR02 và chi nhánh dual-WAN tạo đường bất đối xứng; uRPF loose không chặn được RFC1918. Dải TEST-NET (192.0.2/24, 198.51.100/24, 203.0.113/24) là "Internet" của lab nên không bị chặn |
 | `ipv6_fhs` | `ipv6 nd raguard policy M3-RA-HOST/M3-RA-ROUTER`, `ipv6 dhcp guard policy M3-DHCP6-CLIENT/M3-DHCP6-SERVER` | Cổng máy trạm không được phát RA/DHCPv6 server; uplink tin cậy dùng vai trò router/server. Bổ sung cho DAI (chỉ IPv4). Cần image switch hỗ trợ IPv6 FHS; vIOS-L2 hiện tại từ chối |
 
+| `bfd_wan` | Trong `M3-WAN-SELF`: `permit udp host <ISP> host <WAN> eq 3784` và `permit udp host <WAN> host <WAN> eq 3785` | BGP với ISP dùng `fall-over bfd` (TV2 task 7). Không mở thì ZBF self drop gói BFD, phiên BFD không bao giờ lên. Echo 3785 là gói router tự gửi cho chính nó, ISP phản xạ lại |
+| `t5` | Hà Nội/Đà Nẵng: Tunnel3 vào zone INSIDE + `qos pre-classify`; ZBF self mở IKE 500/4500 và ESP giữa 203.0.113.6 và 203.0.113.10 | Tunnel T5 (TV2 task 10). Cổng không thuộc zone nào thì không chuyển được traffic với cổng có zone, nên thiếu dòng này là T5 chết |
+
 Tắt toàn bộ cờ thì `render_security.py` sinh lại đúng bản 18/11 (có test).
 
 ## Giới hạn cần bảo vệ trong báo cáo
@@ -125,9 +128,9 @@ cần firewall giữa zones, IP Source Guard/802.1X và IPv6 first-hop security 
 khả năng platform. Fragment/extension-header và ACL log flooding cũng cần đo trên
 image thật. Không diễn giải VLAN isolation thành micro-segmentation theo endpoint.
 
-Không cho phép GRE trần từ ISP: overlay dùng GRE được bảo vệ bằng IPsec. Optional
-Tunnel3 chưa được bật trong model. Bật T5 phải thêm VPN peer ở cả hai đầu và cập
-nhật chính sách, QoS, sơ đồ cùng lúc. ZBF self control hiện chỉ hỗ trợ ISP IPv4.
+Không cho phép GRE trần từ ISP: overlay dùng GRE được bảo vệ bằng IPsec. T5
+(Tunnel3) được bật bằng cờ `t5`, khai báo `t5: {wan, peer, tunnel}` cho cả hai router
+trong `security_model.yaml`; đổi IP/cổng T5 phải sửa đồng thời cấu hình TV2, model này và sơ đồ. ZBF self control hiện chỉ hỗ trợ ISP IPv4.
 
 ## Tài liệu triển khai chính thức
 

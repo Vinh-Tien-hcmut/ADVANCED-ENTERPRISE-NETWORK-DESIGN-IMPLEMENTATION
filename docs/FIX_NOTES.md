@@ -23,6 +23,8 @@
 | 18 | Dán console rớt dòng (#16) không có cách phát hiện ngoài kiểm tay | `Automation/deploy_config.py`: đẩy qua SSH theo khối, đọc lại running-config, báo `DRIFT` các dòng quan trọng (access vlan, channel-group, allowed vlan, ACL, HSRP, OSPF...) và chỉ `write memory` khi không lệch |
 | 19 | Evidence chụp tay, dễ thiếu/lệch tên | `Automation/evidence_plan.yaml` + `collect_evidence.py`: chỉ lệnh show/ping, che bí mật, đặt tên `<ID>_<HOST>_<lệnh>.txt` |
 | 20 | Bảo mật thiếu RADIUS, NTP auth, CoPP, chống giả mạo WAN, IPv6 FHS | Bật bằng `features` trong `security_model.yaml` (xem SECURITY_POLICY "Nâng cấp 20/11"); khóa RADIUS/NTP chỉ là `<RADIUS_KEY>`/`<NTP_KEY>` gõ tay; SRV01 cài bằng `HQ_Startup_Configs/HCMC-SRV01_radius_ntp_setup.sh` |
+| 22 | Cấu hình TV2 mới (BFD với ISP, T5) bị ZBF của TV3 chặn: `M3-WAN-SELF` không có BFD, Tunnel3 không thuộc zone, chưa mở IKE/ESP Hà Nội - Đà Nẵng | Cờ `bfd_wan` và `t5` trong `security_model.yaml`; sinh lại overlay và `Paste_Ready/*RTR*_2_security.txt` |
+| 23 | `offline_ping_sim.py` đọc `ip route ... <nh> 250 track 101` thành next-hop `101`, bỏ qua AD nên route dự phòng đè route BGP | Đọc đúng `[intf] [nh] [AD] [track N]`; IP SLA coi là up khi cổng ra up |
 | 21 | Không có kiểm tra tự động khi push | `.github/workflows/ci.yml`: unittest, `render_security.py --check`, Paste_Ready khớp generator, offline ping sim, `Tools/secret_scan.py` |
 
 ## Trình tự nạp lab (mỗi router)

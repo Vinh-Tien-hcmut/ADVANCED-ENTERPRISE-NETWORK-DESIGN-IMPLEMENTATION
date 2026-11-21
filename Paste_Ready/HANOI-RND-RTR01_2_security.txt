@@ -165,6 +165,9 @@ exit
 interface Tunnel2
  qos pre-classify
 exit
+interface Tunnel3
+ qos pre-classify
+exit
 zone security INSIDE
 exit
 zone security OUTSIDE
@@ -175,6 +178,11 @@ ip access-list extended M3-WAN-SELF
  permit udp host 203.0.113.2 eq 500 host 203.0.113.6 eq 500
  permit udp host 203.0.113.2 eq 4500 host 203.0.113.6 eq 4500
  permit esp host 203.0.113.2 host 203.0.113.6
+ permit udp host 203.0.113.10 eq 500 host 203.0.113.6 eq 500
+ permit udp host 203.0.113.10 eq 4500 host 203.0.113.6 eq 4500
+ permit esp host 203.0.113.10 host 203.0.113.6
+ permit udp host 203.0.113.5 host 203.0.113.6 eq 3784
+ permit udp host 203.0.113.6 host 203.0.113.6 eq 3785
  permit icmp any host 203.0.113.6 unreachable
  permit icmp any host 203.0.113.6 time-exceeded
  permit icmp any host 203.0.113.6 echo-reply
@@ -183,6 +191,8 @@ ip access-list extended M3-WAN-SELF
  permit udp host 198.51.100.2 eq 500 host 198.51.100.6 eq 500
  permit udp host 198.51.100.2 eq 4500 host 198.51.100.6 eq 4500
  permit esp host 198.51.100.2 host 198.51.100.6
+ permit udp host 198.51.100.5 host 198.51.100.6 eq 3784
+ permit udp host 198.51.100.6 host 198.51.100.6 eq 3785
  permit icmp any host 198.51.100.6 unreachable
  permit icmp any host 198.51.100.6 time-exceeded
  permit icmp any host 198.51.100.6 echo-reply
@@ -240,6 +250,9 @@ interface Tunnel1
  zone-member security INSIDE
 exit
 interface Tunnel2
+ zone-member security INSIDE
+exit
+interface Tunnel3
  zone-member security INSIDE
 exit
 ip access-list extended M3-WAN-ANTISPOOF
