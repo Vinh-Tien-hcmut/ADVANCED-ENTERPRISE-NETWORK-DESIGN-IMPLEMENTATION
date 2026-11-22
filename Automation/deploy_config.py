@@ -47,6 +47,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", default="", help="comma-separated hostnames (required unless --all)")
     parser.add_argument("--all", action="store_true", help="every device in the inventory")
     parser.add_argument("--files", default="", help="explicit files (comma-separated); default: Paste_Ready/<host>*.txt")
+    parser.add_argument("--layer", choices=("all", "base", "security"), default="all",
+                        help="all = <host>.txt + _1_base_routing + _2_security; base = 2 tệp đầu; security = chỉ lớp TV3")
+    parser.add_argument("--security-dir", type=Path, default=None,
+                        help="lấy lớp security từ <dir>/<host>.cfg (bản sinh bằng render_security.py --out) thay cho Paste_Ready")
     parser.add_argument("--check-only", action="store_true", help="push nothing; only report missing key lines")
     parser.add_argument("--dry-run", action="store_true", help="print the lines that would be pushed")
     parser.add_argument("--no-save", action="store_true", help="do not write memory after a clean verification")
@@ -62,9 +66,12 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def default_files(hostname: str, paste_dir: Path = PASTE_DIR) -> list[Path]:
-    """Tìm tệp Paste_Ready của thiết bị theo thứ tự nền, base routing rồi security."""
-    order = [paste_dir / f"{hostname}.txt", paste_dir / f"{hostname}_1_base_routing.txt", paste_dir / f"{hostname}_2_security.txt"]
+def default_files(hostname: str, paste_dir: Path = PASTE_DIR, layer: str = "all",
+                  security_dir: Path | None = None) -> list[Path]:
+    """Tìm tệp của thiết bị theo thứ tự nền, base routing rồi security; lọc theo lớp cần nạp."""
+    base = [paste_dir / f"{hostname}.txt", paste_dir / f"{hostname}_1_base_routing.txt"]
+    security = [security_dir / f"{hostname}.cfg" if security_dir else paste_dir / f"{hostname}_2_security.txt"]
+    order = {"all": base + security, "base": base, "security": security}[layer]
     return [path for path in order if path.exists()]
 
 
@@ -274,15 +281,19 @@ def main() -> int:
             raise ValueError("--files needs exactly one device")
         if any(not p.is_file() for p in explicit):
             raise ValueError("file not found")
+        if args.security_dir and not args.security_dir.is_dir():
+            raise ValueError(f"security dir not found: {args.security_dir}")
         creds = None if args.dry_run else get_credentials()
     except (OSError, ValueError, TypeError, yaml.YAMLError, EOFError) as exc:
         LOGGER.error("INPUT %s", exc)
         return 2
     results = []
     for device in devices:
-        paths = explicit or default_files(device.hostname)
+        paths = explicit or default_files(device.hostname, layer=args.layer, security_dir=args.security_dir)
         if not paths:
-            results.append(DeployResult(device.hostname, Status.FAILED_OTHER, "no Paste_Ready file"))
+            # ISP/PC không có lớp security: bỏ qua thay vì báo lỗi khi chỉ nạp lớp TV3.
+            status = Status.SKIPPED if args.layer == "security" else Status.FAILED_OTHER
+            results.append(DeployResult(device.hostname, status, f"no {args.layer} file"))
             continue
         results.append(deploy_device(device, creds, paths, args.check_only, args.dry_run, not args.no_save, args.chunk, args.timeout,
                                       args.continue_on_error))
