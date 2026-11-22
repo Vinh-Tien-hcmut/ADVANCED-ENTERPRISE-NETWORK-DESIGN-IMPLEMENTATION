@@ -1,6 +1,7 @@
 """Kiểm thử ngoại tuyến cho các nâng cấp TV3 (kế hoạch 20/11): deploy qua SSH, thu evidence, bảo mật, QoS probe."""
 import copy
 import socket
+import subprocess
 import sys
 import tempfile
 import types
@@ -54,6 +55,49 @@ class DeployTests(unittest.TestCase):
         running = ("interface GigabitEthernet1/2\n switchport access vlan 999\ninterface GigabitEthernet1/3\n"
                    " switchport access vlan 999\ninterface Vlan10\n ipv6 address 2001:DB8:1:10::2/64\n")
         self.assertEqual(dep.find_drift(running, dep.key_expectations(pushed)), [])
+
+    def test_layer_security_never_pushes_base_routing(self):
+        """--layer security chỉ lấy lớp TV3 (Paste_Ready hoặc thư mục --security-dir), không đụng routing TV1/TV2."""
+        with tempfile.TemporaryDirectory() as tmp:
+            paste, lab = Path(tmp) / "p", Path(tmp) / "lab"
+            paste.mkdir(), lab.mkdir()
+            for name in ("R.txt", "R_1_base_routing.txt", "R_2_security.txt"):
+                (paste / name).write_text("x\n", encoding="utf-8")
+            (lab / "R.cfg").write_text("x\n", encoding="utf-8")
+            self.assertEqual([p.name for p in dep.default_files("R", paste)], ["R.txt", "R_1_base_routing.txt", "R_2_security.txt"])
+            self.assertEqual([p.name for p in dep.default_files("R", paste, "security")], ["R_2_security.txt"])
+            self.assertEqual(dep.default_files("R", paste, "security", lab), [lab / "R.cfg"])
+            self.assertEqual([p.name for p in dep.default_files("R", paste, "base")], ["R.txt", "R_1_base_routing.txt"])
+
+    def test_render_off_writes_only_to_out_dir(self):
+        """render_security --off ... --out sinh bản tạm cho lab cũ, không sửa overlay chuẩn trong repo."""
+        script = Path(security.__file__)
+        before = (security.OUTPUT_DIR / "HANOI-RND-RTR01.cfg").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run([sys.executable, str(script), "--off", "ipv6_fhs,t5", "--out", tmp],
+                                 cwd=script.parent, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            hanoi = (Path(tmp) / "HANOI-RND-RTR01.cfg").read_text(encoding="utf-8")
+            acc = (Path(tmp) / "HCMC-ACC-SW01.cfg").read_text(encoding="utf-8")
+        self.assertNotIn("Tunnel3", hanoi)
+        self.assertIn("M3-COPP", hanoi)
+        self.assertNotIn("raguard", acc)
+        self.assertEqual(before, (security.OUTPUT_DIR / "HANOI-RND-RTR01.cfg").read_text(encoding="utf-8"))
+        bad = subprocess.run([sys.executable, str(script), "--off", "t5"], cwd=script.parent, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+
+    def test_delta_inserts_acl_lines_before_final_deny(self):
+        """Delta chèn dòng ACL mới bằng số thứ tự sau resequence (không xóa ACL đang gắn), không có exit thừa."""
+        base = ("ip access-list extended A\n permit tcp any any eq 22\n deny ip any any log\nexit\n"
+                "interface Vlan99\n ip address 10.0.0.1 255.255.255.0\nexit\n")
+        target = ("ntp authenticate\nip access-list extended A\n permit tcp any any eq 22\n permit udp any any eq 1812\n"
+                  " deny ip any any log\nexit\ninterface Vlan99\n ip address 10.0.0.1 255.255.255.0\nexit\n")
+        self.assertEqual(security.delta(base, target).splitlines(),
+                         ["ntp authenticate", "ip access-list resequence A 10 10", "ip access-list extended A",
+                          " 11 permit udp any any eq 1812", "exit"])
+        self.assertEqual(security.delta(base, base), "")
+        six = security.acl_insert("ipv6 access-list B", [" permit ipv6 any any"], [" permit udp any any eq 1812", " permit ipv6 any any"])
+        self.assertEqual(six[2], " sequence 1 permit udp any any eq 1812")
 
     def test_drift_blocks_save(self):
         """Không write memory khi còn dòng quan trọng bị thiếu."""
