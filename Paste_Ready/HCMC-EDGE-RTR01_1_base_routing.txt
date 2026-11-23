@@ -20,9 +20,10 @@ interface GigabitEthernet0/3
  ip address 10.1.254.17 255.255.255.252
  ipv6 address 2001:db8:1:fe::8/127
  no shutdown
-! HCMC-EDGE-RTR01 - Member 2 (OSPF/BGP/IPsec/NAT) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+! HCMC-EDGE-RTR01 - Member 2 (OSPF/BGP/WAN/IPsec/NAT) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+! Lưu ý: EVPN-VXLAN là mục thiết kế/PoC riêng (Task 11), không giả vờ cấu hình trên vIOS.
 !
-! --- [BASE] Loopback0 + WAN (TV2) ---
+! --- [BASE + TASK 7/8] Loopback0, WAN, BFD & IP SLA ---
 ip cef
 ipv6 unicast-routing
 ipv6 cef
@@ -33,10 +34,29 @@ interface Loopback0
 interface Gi0/0
  description WAN to ISP AS64500
  ip address 203.0.113.2 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
+ip sla 101
+ icmp-echo 203.0.113.1 source-interface Gi0/0
+ threshold 500
+ timeout 1000
+ frequency 2
+ip sla schedule 101 life forever start-time now
+track 101 ip sla 101 reachability
+ delay down 2 up 4
+ip route 0.0.0.0 0.0.0.0 Gi0/0 203.0.113.1 250 track 101
 !
-! --- [POLICY] Prefix-list & Route-map ---
+! --- [TASK 9] Prefix-list (Bogon + Aggregate) & Route-map ---
 ip prefix-list DEFAULT_ONLY seq 5 permit 0.0.0.0/0
+ip prefix-list BOGON_V4 seq 5 deny 0.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 10 deny 10.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 15 deny 127.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 20 deny 169.254.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 25 deny 172.16.0.0/12 le 32
+ip prefix-list BOGON_V4 seq 30 deny 192.168.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 35 deny 224.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 40 deny 240.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 100 permit 0.0.0.0/0 le 32
 ip prefix-list TVI_AGGREGATES seq 5 permit 10.1.0.0/16
 ip prefix-list TVI_AGGREGATES seq 10 permit 10.2.0.0/16
 ip prefix-list TVI_AGGREGATES seq 15 permit 10.3.0.0/16
@@ -58,20 +78,21 @@ route-map RM_TUNNEL6_IN_200 permit 10
 route-map RM_BGP_V6_TO_OSPF permit 10
  match ipv6 address prefix-list V6_REMOTE_SITES
 !
-! --- [STEP 6] IPSEC + GRE TUNNEL ---
+! --- [TASK 5, 6, 10] IPSEC (WITH DPD) + GRE TUNNEL ---
 crypto isakmp policy 10
  encr aes 256
  hash sha
  authentication pre-share
  group 14
-! NHAP TAY tren console: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 203.0.113.6
-! NHAP TAY tren console: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 203.0.113.10
+crypto isakmp keepalive 10 3 periodic
+! NHAP TAY PSK KHI NAP LAB: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 203.0.113.6
+! NHAP TAY PSK KHI NAP LAB: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 203.0.113.10
 crypto ipsec transform-set TS_AES256 esp-aes 256 esp-sha-hmac
  mode transport
 crypto ipsec profile IPSEC_PROF
  set transform-set TS_AES256
 interface Tunnel1
- description GRE/IPsec to HANOI-RND-RTR01
+ description T1 GRE/IPsec to HANOI-RND-RTR01
  ip address 10.0.1.1 255.255.255.252
  ipv6 address 2001:db8:0:1::/127
  tunnel source Gi0/0
@@ -81,9 +102,10 @@ interface Tunnel1
  ip tcp adjust-mss 1360
  ipv6 mtu 1400
  ipv6 tcp adjust-mss 1340
+ bfd interval 300 min_rx 300 multiplier 3
 ip route 203.0.113.6 255.255.255.255 Gi0/0 203.0.113.1
 interface Tunnel2
- description GRE/IPsec to DANANG-LOG-RTR01
+ description T2 GRE/IPsec to DANANG-LOG-RTR01
  ip address 10.0.1.5 255.255.255.252
  ipv6 address 2001:db8:0:1::2/127
  tunnel source Gi0/0
@@ -93,12 +115,14 @@ interface Tunnel2
  ip tcp adjust-mss 1360
  ipv6 mtu 1400
  ipv6 tcp adjust-mss 1340
+ bfd interval 300 min_rx 300 multiplier 3
 ip route 203.0.113.10 255.255.255.255 Gi0/0 203.0.113.1
 !
-! --- [STEP 5] OSPFv2 & OSPFv3 (UNDERLAY) ---
+! --- [TASK 5 & 7] OSPFv2 & OSPFv3 + BFD ---
 router ospf 1
  router-id 10.1.255.1
  auto-cost reference-bandwidth 100000
+ bfd all-interfaces
  passive-interface default
  no passive-interface Gi0/1
  no passive-interface Gi0/2
@@ -118,48 +142,39 @@ interface Loopback0
  ipv6 ospf 1 area 0
 interface Gi0/1
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 interface Gi0/2
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 interface Gi0/3
  ip ospf network point-to-point
- ip ospf hello-interval 1
- ip ospf dead-interval 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
- ipv6 ospf hello-interval 1
- ipv6 ospf dead-interval 3
 !
-! --- [STEP 6] BGP (OVERLAY) ---
+! --- [TASK 5, 7, 9] BGP DUAL-STACK + BFD + HARDENING ---
 router bgp 65001
  bgp router-id 10.1.255.1
  bgp log-neighbor-changes
  no bgp default ipv4-unicast
- timers bgp 3 9
  neighbor 203.0.113.1 remote-as 64500
  neighbor 203.0.113.1 description ISP AS64500
+ neighbor 203.0.113.1 fall-over bfd
  neighbor 10.0.1.2 remote-as 65002
- neighbor 10.0.1.2 description HANOI-RND-RTR01 Tunnel1 v4
+ neighbor 10.0.1.2 description HANOI-RND-RTR01 T1 v4
+ neighbor 10.0.1.2 fall-over bfd
  neighbor 2001:db8:0:1::1 remote-as 65002
- neighbor 2001:db8:0:1::1 description HANOI-RND-RTR01 Tunnel1 v6
+ neighbor 2001:db8:0:1::1 description HANOI-RND-RTR01 T1 v6
  neighbor 10.0.1.6 remote-as 65003
- neighbor 10.0.1.6 description DANANG-LOG-RTR01 Tunnel2 v4
+ neighbor 10.0.1.6 description DANANG-LOG-RTR01 T2 v4
+ neighbor 10.0.1.6 fall-over bfd
  neighbor 2001:db8:0:1::3 remote-as 65003
- neighbor 2001:db8:0:1::3 description DANANG-LOG-RTR01 Tunnel2 v6
+ neighbor 2001:db8:0:1::3 description DANANG-LOG-RTR01 T2 v6
  neighbor 10.1.255.2 remote-as 65001
  neighbor 10.1.255.2 description iBGP HCMC-EDGE-RTR02
  neighbor 10.1.255.2 update-source Loopback0
+ neighbor 10.1.255.2 fall-over bfd
  neighbor 2001:db8:1:ff::2 remote-as 65001
  neighbor 2001:db8:1:ff::2 description iBGP HCMC-EDGE-RTR02
  neighbor 2001:db8:1:ff::2 update-source Loopback0
@@ -167,12 +182,16 @@ router bgp 65001
  address-family ipv4
   network 10.1.0.0 mask 255.255.0.0
   neighbor 203.0.113.1 activate
+  neighbor 203.0.113.1 prefix-list BOGON_V4 in
   neighbor 203.0.113.1 route-map RM_ISP_IN_200 in
   neighbor 203.0.113.1 route-map RM_ISP_OUT out
+  neighbor 203.0.113.1 maximum-prefix 16 80
   neighbor 10.0.1.2 activate
   neighbor 10.0.1.2 route-map RM_TUNNEL_IN_200 in
+  neighbor 10.0.1.2 maximum-prefix 64 80
   neighbor 10.0.1.6 activate
   neighbor 10.0.1.6 route-map RM_TUNNEL_IN_200 in
+  neighbor 10.0.1.6 maximum-prefix 64 80
   neighbor 10.1.255.2 activate
   neighbor 10.1.255.2 next-hop-self
  exit-address-family
@@ -181,8 +200,10 @@ router bgp 65001
   network 2001:db8:1::/48
   neighbor 2001:db8:0:1::1 activate
   neighbor 2001:db8:0:1::1 route-map RM_TUNNEL6_IN_200 in
+  neighbor 2001:db8:0:1::1 maximum-prefix 64 80
   neighbor 2001:db8:0:1::3 activate
   neighbor 2001:db8:0:1::3 route-map RM_TUNNEL6_IN_200 in
+  neighbor 2001:db8:0:1::3 maximum-prefix 64 80
   neighbor 2001:db8:1:ff::2 activate
   neighbor 2001:db8:1:ff::2 next-hop-self
  exit-address-family
