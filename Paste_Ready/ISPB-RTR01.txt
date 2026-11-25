@@ -15,14 +15,17 @@ interface Loopback10
 interface GigabitEthernet0/0
  description W4 to HCMC-EDGE-RTR02 Gi0/0
  ip address 198.51.100.1 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/1
  description W5 to HANOI-RND-RTR01 Gi0/1
  ip address 198.51.100.5 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/2
  description W6 to DANANG-LOG-RTR01 Gi0/1
  ip address 198.51.100.9 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/3
  description W7 to ISPA-RTR01 Gi0/3
@@ -49,10 +52,13 @@ router bgp 64501
  timers bgp 3 9
  neighbor 198.51.100.2 remote-as 65001
  neighbor 198.51.100.2 description TVI customer AS65001
+ neighbor 198.51.100.2 fall-over bfd
  neighbor 198.51.100.6 remote-as 65002
  neighbor 198.51.100.6 description TVI customer AS65002
+ neighbor 198.51.100.6 fall-over bfd
  neighbor 198.51.100.10 remote-as 65003
  neighbor 198.51.100.10 description TVI customer AS65003
+ neighbor 198.51.100.10 fall-over bfd
  neighbor 192.0.2.253 remote-as 64500
  neighbor 192.0.2.253 description peer ISP AS64500
  address-family ipv4

@@ -9,16 +9,19 @@ interface GigabitEthernet0/1
  description H1 to HCMC-CORE-SW01 Gi0/0
  ip address 10.1.254.1 255.255.255.252
  ipv6 address 2001:db8:1:fe::/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/2
  description H2 to HCMC-CORE-SW02 Gi0/0
  ip address 10.1.254.5 255.255.255.252
  ipv6 address 2001:db8:1:fe::2/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 interface GigabitEthernet0/3
  description H5 to HCMC-EDGE-RTR02 Gi0/3
  ip address 10.1.254.17 255.255.255.252
  ipv6 address 2001:db8:1:fe::8/127
+ bfd interval 300 min_rx 300 multiplier 3
  no shutdown
 ! HCMC-EDGE-RTR01 - Member 2 (OSPF/BGP/WAN/IPsec/NAT) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
 ! Lưu ý: EVPN-VXLAN là mục thiết kế/PoC riêng (Task 11), không giả vờ cấu hình trên vIOS.

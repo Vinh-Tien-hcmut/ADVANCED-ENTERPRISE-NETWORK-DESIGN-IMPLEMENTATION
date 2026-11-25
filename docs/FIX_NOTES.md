@@ -26,6 +26,13 @@
 | 22 | Cấu hình TV2 mới (BFD với ISP, T5) bị ZBF của TV3 chặn: `M3-WAN-SELF` không có BFD, Tunnel3 không thuộc zone, chưa mở IKE/ESP Hà Nội - Đà Nẵng | Cờ `bfd_wan` và `t5` trong `security_model.yaml`; sinh lại overlay và `Paste_Ready/*RTR*_2_security.txt` |
 | 23 | `offline_ping_sim.py` đọc `ip route ... <nh> 250 track 101` thành next-hop `101`, bỏ qua AD nên route dự phòng đè route BGP | Đọc đúng `[intf] [nh] [AD] [track N]`; IP SLA coi là up khi cổng ra up |
 | 21 | Không có kiểm tra tự động khi push | `.github/workflows/ci.yml`: unittest, `render_security.py --check`, Paste_Ready khớp generator, offline ping sim, `Tools/secret_scan.py` |
+| 24 | Timer OSPF hello 1/dead 3 trên switch lệch với thiết kế BFD của TV2 | `build_fix_configs.py`: switch dùng timer mặc định + BFD 300 ms x 3 (OSPFv2/v3); router có `bfd interval` trên cổng LAN. Cần nạp CÙNG LÚC với router đã sinh lại (timer hai đầu phải khớp) |
+| 25 | HSRP không giảm priority khi mất ISP/WAN | `generate_tv1_configs.py`: `track 20 ip route 0.0.0.0 ... reachability`, `standby <nhóm> track 20 decrement 20` (IPv4 + IPv6) |
+| 26 | DHCP snooping + relay trên cùng switch L3 (xem #17) | Thêm `ip dhcp relay information trust-all` + `ip dhcp snooping information option allow-untrusted`; chưa thử trên lab, xem `docs/TV1_UPGRADE.md` |
+| 27 | Không có công cụ kiểm IP Loopback/Tunnel router so với schema | `Tools/check_wan_vs_schema.py` (hiện báo lệch IPv6 do generator của TV2, xem báo cáo gửi TV2) |
+| 28 | Track 20 (#25) gần như không bao giờ Down: core vẫn học default qua OSPF trên Vlan900 từ switch kia | `generate_tv1_configs.py`: `track 21/22 interface <cổng routed> line-protocol` + `track 20 list boolean or` (Down khi mất HẾT cổng lên router biên) |
+| 29 | ISPA/ISPB không có BFD nên phiên `fall-over bfd` của router TVI không lên | `build_fix_configs.py`: `bfd interval 300 min_rx 300 multiplier 3` trên cổng tới khách hàng + `neighbor <ip> fall-over bfd` |
+| 30 | T5 làm vòng lặp HN<->DN khi HQ chỉ còn RTR02 | `tv2_routing_generator.py`: route-map `RM_T5_IN` chỉ nhận prefix site đầu kia, LP 250. Mô phỏng 218/218 |
 
 ## Trình tự nạp lab (mỗi router)
 1. Console: tắt bộ gõ tiếng Việt, trả lời `no` ở System Configuration Dialog, `enable`, `configure terminal`.
