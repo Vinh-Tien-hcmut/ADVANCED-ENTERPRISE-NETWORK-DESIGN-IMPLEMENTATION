@@ -6,7 +6,7 @@ Tài liệu này đi kèm các thay đổi code của TV1 (xem `docs/FIX_NOTES.m
 | Task | Thay đổi | File |
 |---|---|---|
 | 7 (phối hợp TV2) | Switch L3: bỏ OSPF hello 1 / dead 3 (về mặc định), thêm `bfd interval 300 min_rx 300 multiplier 3` + `bfd all-interfaces` (OSPFv2 và OSPFv3). Router: thêm `bfd interval ...` trên cổng LAN nối switch để phiên BFD lên | `Tools/build_fix_configs.py` (`SWITCH_BFD`, tắt bằng `--no-switch-bfd`) |
-| 8 (phối hợp TV2) | HSRP tracking trên CORE-SW01/02 (HCMC, HANOI): `track 20 ip route 0.0.0.0 0.0.0.0 reachability` + `standby <nhóm> track 20 decrement 20` cho cả nhóm IPv4 và IPv6. Mất default route (ISP/WAN chết) thì priority 110 -> 90, switch kia lên active | `Tools/generate_tv1_configs.py` |
+| 8 (phối hợp TV2) | HSRP tracking trên CORE-SW01/02 (HCMC, HANOI): `track 21/22 interface <cổng routed> line-protocol`, `track 20 list boolean or` + `standby <nhóm> track 20 decrement 20` cho cả nhóm IPv4 và IPv6. Mất hết cổng routed lên router biên thì priority 110 -> 90, switch kia lên active. (Không track `ip route 0.0.0.0`: core vẫn học default qua Vlan900 từ switch kia nên track không bao giờ Down.) Khi ISP chết, router biên tự rút default (IP SLA của TV2), không cần HSRP đổi | `Tools/generate_tv1_configs.py` |
 | 3 | `ip dhcp relay information trust-all` + `ip dhcp snooping information option allow-untrusted` trên switch L3. **Chưa thử trên image thật**, xem bước thử bên dưới | `Tools/generate_tv1_configs.py` (`--no-dhcp-fix` để tắt) |
 | 10 | `Tools/check_wan_vs_schema.py`: đối chiếu Loopback0 và Tunnel1-3 (T1-T5) với `IP_Schema.xlsx` | file mới |
 

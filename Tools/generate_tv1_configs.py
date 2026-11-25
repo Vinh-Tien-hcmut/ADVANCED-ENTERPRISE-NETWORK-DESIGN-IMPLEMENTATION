@@ -28,7 +28,7 @@ DHCP_SERVER_V6 = "2001:db8:1:90::10"
 AUTO_HOST_V4 = "10.1.252.100"           # HCMC-AUTO01
 AUTO_HOST_V6 = "2001:db8:1:99::100"
 HSRP_V6_OFFSET = 1000                   # nhóm HSRP IPv6 = 1000 + VLAN (IPv4 và IPv6 không dùng chung số nhóm)
-TRACK_DEFAULT_ROUTE = 20                # track của switch core: còn default route (do router biên phát qua OSPF) hay không
+TRACK_DEFAULT_ROUTE = 20                # track của switch core: còn ít nhất 1 cổng routed lên router biên (list boolean or 21/22)
 TRACK_DECREMENT = 20                    # mất default route => priority HSRP 110 -> 90 (< 100 của switch kia) => chuyển active
 DHCP_SNOOP_RELAY_FIX = True             # tắt bằng --no-dhcp-fix nếu image báo lỗi cú pháp
 STATIC_VLANS = {90, 99}                 # không cấp DHCP, không helper-address
@@ -299,10 +299,17 @@ def l3_base(sch, host, d):
         out += ["interface Vlan900", f" description CORE_TRANSIT L3 to {xpeer} over Po1",
                 f" ip address {ip} {mask}", " no shutdown"]
     if d["kind"] == "core":
-        out += ["! HSRP tracking (Task 8, phối hợp TV2): mất default route (ISP/WAN chết) thì hạ priority HSRP.",
-                "! Track ID 20 dùng cho switch; track 101-302 của TV2 là IP SLA trên router biên, không trùng.",
-                f"track {TRACK_DEFAULT_ROUTE} ip route 0.0.0.0 0.0.0.0 reachability",
-                " delay down 3 up 30"]
+        # Không track route mặc định: switch còn học 0/0 qua OSPF trên Vlan900 từ switch kia,
+        # nên track đó gần như không bao giờ Down. Track trực tiếp các cổng routed lên router biên.
+        objs = [TRACK_DEFAULT_ROUTE + 1 + i for i in range(len(d["routed"]))]
+        out += ["! HSRP tracking (Task 8, phối hợp TV2): mất HẾT cổng routed lên router biên thì hạ priority HSRP.",
+                "! Không dùng 'track ip route 0.0.0.0': switch vẫn học default qua Vlan900 từ switch kia nên track không Down.",
+                "! Track ID 20-22 dùng cho switch; track 101-302 của TV2 là IP SLA trên router biên, không trùng."]
+        for o, p in zip(objs, d["routed"]):
+            out += [f"track {o} interface {gi(p)} line-protocol"]
+        out += [f"track {TRACK_DEFAULT_ROUTE} list boolean or"]
+        out += [f" object {o}" for o in objs]
+        out += [" delay down 3 up 30"]
         if DHCP_SNOOP_RELAY_FIX:
             out += ["! Task 3: snooping + relay trên cùng switch L3 (FIX_NOTES #17): cho phép option 82 do chính relay chèn.",
                     "ip dhcp relay information trust-all",

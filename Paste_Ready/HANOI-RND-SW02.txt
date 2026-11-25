@@ -101,7 +101,9 @@ interface Vlan900
  description CORE_TRANSIT L3 to HANOI-RND-SW01 over Po1
  ip address 10.2.254.10 255.255.255.252
  no shutdown
-track 20 ip route 0.0.0.0 0.0.0.0 reachability
+track 21 interface GigabitEthernet0/0 line-protocol
+track 20 list boolean or
+ object 21
  delay down 3 up 30
 ip dhcp relay information trust-all
 ip dhcp snooping information option allow-untrusted

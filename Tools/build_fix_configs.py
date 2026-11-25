@@ -206,7 +206,10 @@ def isp_cfg(name: str, asn: int, rid: str, inet_lo: str, own_net: str, own_mask:
     ]
     for ifn, ip, desc in ports:
         mask = "255.255.255.252"
-        L += [f"interface {ifn}", f" description {desc}", f" ip address {ip} {mask}", " no shutdown"]
+        L += [f"interface {ifn}", f" description {desc}", f" ip address {ip} {mask}"]
+        if "ISP" not in desc:  # chỉ cổng nối router khách hàng TVI, không bật BFD trên link ISP-ISP
+            L.append(" bfd interval 300 min_rx 300 multiplier 3")
+        L.append(" no shutdown")
     L += [
         f"ip route {own_net} {own_mask} Null0",
         "ip prefix-list CUSTOMER_OUT seq 5 permit 0.0.0.0/0",
@@ -229,7 +232,8 @@ def isp_cfg(name: str, asn: int, rid: str, inet_lo: str, own_net: str, own_mask:
         " timers bgp 3 9",
     ]
     for ip, cas in customers:
-        L += [f" neighbor {ip} remote-as {cas}", f" neighbor {ip} description TVI customer AS{cas}"]
+        L += [f" neighbor {ip} remote-as {cas}", f" neighbor {ip} description TVI customer AS{cas}",
+              f" neighbor {ip} fall-over bfd"]
     L += [f" neighbor {peer[0]} remote-as {peer[1]}", f" neighbor {peer[0]} description peer ISP AS{peer[1]}", " address-family ipv4"]
     L += [f"  network {own_net} mask {own_mask}", f"  network {inet_lo} mask 255.255.255.255", f"  network {rid} mask 255.255.255.255"]
     for ip, _ in customers:

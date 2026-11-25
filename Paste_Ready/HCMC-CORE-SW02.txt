@@ -107,7 +107,11 @@ interface Vlan900
  description CORE_TRANSIT L3 to HCMC-CORE-SW01 over Po1
  ip address 10.1.254.22 255.255.255.252
  no shutdown
-track 20 ip route 0.0.0.0 0.0.0.0 reachability
+track 21 interface GigabitEthernet0/0 line-protocol
+track 22 interface GigabitEthernet0/1 line-protocol
+track 20 list boolean or
+ object 21
+ object 22
  delay down 3 up 30
 ip dhcp relay information trust-all
 ip dhcp snooping information option allow-untrusted
