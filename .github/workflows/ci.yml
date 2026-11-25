@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r Automation/requirements.txt openpyxl
+        run: pip install -r Automation/requirements.txt openpyxl pydantic
       - name: Unit tests (automation, security generator, traffic probe)
         working-directory: Automation
         run: python -m unittest discover -s tests -v
@@ -26,10 +26,13 @@ jobs:
       - name: Paste_Ready matches generators
         run: |
           python Tools/generate_tv1_configs.py
+          python Tools/tv2_routing_generator.py
           python Tools/build_fix_configs.py
           git diff --exit-code -- Paste_Ready Configurations
       - name: TV1 configs consistent with IP_Schema
         run: python Tools/check_tv1_configs.py
+      - name: Router Loopback0/Tunnel IPs consistent with IP_Schema
+        run: python Tools/check_wan_vs_schema.py
       - name: Offline ping simulation (policy + failover)
         run: python Tools/offline_ping_sim.py --report /tmp/Offline_Ping_Sim.md
       - name: Secret scan (no real passwords / PSK / keys in config files)
