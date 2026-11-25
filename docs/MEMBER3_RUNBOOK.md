@@ -191,12 +191,35 @@ cả nhóm đo trên lab; không dùng thời gian mock SSH làm thời gian h�
 
 1. Trên HCMC-SRV01: `sudo bash Configurations/HQ_Startup_Configs/HCMC-SRV01_radius_ntp_setup.sh`
    (script hỏi RADIUS key, NTP key, user/mật khẩu admin bằng `read -s`, không ghi vào repo).
-2. Nạp overlay: `python Automation/deploy_config.py --limit <host>`, rồi gõ tay các dòng
-   `! NHAP TAY` mà script in ra (`key <RADIUS_KEY>`, `ntp authentication-key 1 md5 <NTP_KEY>`).
+2. Nạp overlay: `python Automation/deploy_config.py --limit <host> --layer security` (lab sạch) hoặc
+   theo mục dưới (lab đang chạy bản 18/11), rồi gõ tay các dòng `! NHAP TAY` mà script in ra
+   (`key <RADIUS_KEY>` trong `radius server TVI-RADIUS-1`, `ntp authentication-key 1 md5 <NTP_KEY>`).
 3. Kiểm tra: `test aaa group TVI-RADIUS <user> <pass> new-code` (gõ tay, không chụp mật khẩu),
    `show aaa servers`, `show ntp associations detail` (authenticated). Thu bằng
    `python Automation/collect_evidence.py --ids SE-13,SE-14`.
 4. Nếu RADIUS chết: SSH vẫn vào bằng user local; console luôn dùng local (`CONSOLE`).
+
+## Nạp nâng cấp TV3 lên lab đang chạy bản 18/11
+
+Dùng khi routing TV1/TV2 trên lab vẫn là bản cũ (chưa merge PR #8 và bản sửa BGP). **Không** nạp
+`_1_base_routing.txt` từ `main` lúc này.
+
+1. Windows, trong `Automation/`: `python render_security.py --off ipv6_fhs,t5 --delta --out lab_overlays`.
+   Chỉ sinh phần mới so với 18/11 (thư mục bị gitignore). `ipv6_fhs` tắt vì vIOS-L2 hiện tại không có RA Guard;
+   `t5` tắt vì lab chưa có Tunnel3. ACL đã có (V90, V99, WAN-SELF) được `resequence 10 10` rồi chèn dòng
+   mới bằng số thứ tự, nằm trước `deny` cuối, không xóa ACL đang gắn nên không tự cắt SSH.
+2. Chép `Automation/` (kèm `lab_overlays/`) sang HCMC-AUTO01 (máy duy nhất được SSH vào thiết bị).
+3. Làm bước 1 của mục RADIUS ở trên **trước**: user admin trên FreeRADIUS phải trùng user local, vì
+   RADIUS trả *reject* thì IOS không thử `local`.
+4. AUTO01: `python3 deploy_config.py --all --layer security --security-dir lab_overlays --dry-run`, rồi chạy
+   thật trên 1 máy (`--limit HCMC-ACC-SW01 ...`), kiểm tra SSH lại được, sau đó `--all`.
+5. Gõ tay khóa RADIUS và NTP trên từng thiết bị (script in danh sách MANUAL), `write memory`.
+6. Kiểm tra: `show access-lists M3-V99-4` (dòng 61/62 nằm trước deny), `show policy-map control-plane`,
+   `show access-lists M3-WAN-ANTISPOOF`, `show aaa servers`, `show ntp associations detail`.
+
+Gỡ nhanh từ console (luôn đăng nhập local): `control-plane` → `no service-policy input M3-COPP`;
+`interface Gi0/0` → `no ip access-group M3-WAN-ANTISPOOF in`; `aaa authentication login default local`;
+`no ntp authenticate`.
 
 ## Rollback
 

@@ -325,6 +325,69 @@ def with_t5(profile: dict, model: dict) -> dict:
     return merged
 
 
+def blocks(text: str) -> list[tuple[str, list[str]]]:
+    """Tách cấu hình thành các khối (dòng toàn cục, các dòng con thụt lề); bỏ chú thích đầu tệp."""
+    result: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        if not line.strip() or (line.startswith('!') and not result):
+            continue
+        if line.startswith((' ', '\t')) and result:
+            result[-1][1].append(line)
+        else:
+            result.append((line, []))
+    return result
+
+
+def acl_insert(header: str, old: list[str], new: list[str]) -> list[str]:
+    """Chèn dòng ACL mới vào đúng vị trí bằng số thứ tự sau khi resequence 10/10, không xóa ACL đang gắn."""
+    name = header.split()[-1]
+    ipv6 = header.startswith('ipv6 ')
+    lines = [f"{'ipv6' if ipv6 else 'ip'} access-list resequence {name} 10 10", header]
+    kept, offset = 0, 0
+    remaining = list(old)
+    for entry in new:
+        if entry in remaining and entry != 'exit':
+            remaining.remove(entry)
+            kept, offset = kept + 1, 0
+            continue
+        offset += 1
+        if offset > 9:
+            raise ValueError(f'too many inserts in {name}')
+        seq = kept * 10 + offset
+        lines.append(f" sequence {seq} {entry.strip()}" if ipv6 else f" {seq} {entry.strip()}")
+    return lines + ['exit']
+
+
+def delta(base: str, target: str) -> str:
+    """Chỉ sinh phần chênh lệch target - base để nạp lên lab đang chạy base mà không dán lại toàn bộ."""
+    def keyed(text: str) -> list[tuple[tuple[str, int], list[str]]]:
+        """Khóa mỗi khối bằng (dòng đầu, lần xuất hiện thứ mấy) vì một interface có thể mở nhiều lần."""
+        seen: dict[str, int] = {}
+        items = []
+        for header, children in blocks(text):
+            seen[header] = seen.get(header, 0) + 1
+            items.append(((header, seen[header]), children))
+        return items
+
+    old = dict(keyed(base))
+    out: list[str] = []
+    for (header, nth), children in keyed(target):
+        if header == 'exit':
+            # exit đứng riêng ở mức global sẽ thoát config mode; mỗi khối tự thêm exit bên dưới.
+            continue
+        if (header, nth) not in old:
+            out += [header, *children] + (['exit'] if children else [])
+        elif children != old[(header, nth)]:
+            prev = old[(header, nth)]
+            if header.startswith(('ip access-list ', 'ipv6 access-list ')):
+                out += acl_insert(header, prev, children)
+            else:
+                added = [c for c in children if c not in prev]
+                if added:
+                    out += [header, *added, 'exit']
+    return '\n'.join(out) + ('\n' if out else '')
+
+
 def render_device(device: Device, model: dict) -> str:
     """Ghép cấu hình bổ sung cho một thiết bị dựa trên cấu hình nền của các thành viên."""
     site = model['sites'][device.site]
@@ -346,15 +409,35 @@ def main() -> int:
     """Sinh cấu hình hoặc báo lỗi khi tệp đã lưu khác mô hình bảo mật."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--off', default='', help='tắt tạm các cờ features (vd. ipv6_fhs,t5) cho lab chưa sẵn sàng; cần --out')
+    parser.add_argument('--out', type=Path, default=None, help='ghi overlay vào thư mục này thay cho Member3_Overlays')
+    parser.add_argument('--delta', action='store_true',
+                        help='chỉ ghi phần mới so với bản 18/11 (tắt hết cờ) cho lab đang chạy bản đó; cần --out')
     args = parser.parse_args()
+    if args.delta and (args.out is None or args.check):
+        parser.error('--delta chỉ dùng với --out')
     model = read_mapping(MODEL_PATH)
+    off = [name.strip() for name in args.off.split(',') if name.strip()]
+    unknown = sorted(set(off) - set(model.get('features', {})))
+    if unknown:
+        parser.error(f"unknown feature(s): {', '.join(unknown)}")
+    if off and (args.out is None or args.check):
+        parser.error('--off chỉ dùng với --out (không ghi đè overlay chuẩn trong repo)')
+    for name in off:
+        model['features'][name] = False
+    out_dir = args.out or OUTPUT_DIR
     devices = load_inventory(BASE_DIR / 'inventory.yaml')
     stale = []
     if not args.check:
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        out_dir.mkdir(parents=True, exist_ok=True)
     for device in devices:
-        path = OUTPUT_DIR / f'{device.hostname}.cfg'
+        path = out_dir / f'{device.hostname}.cfg'
         content = render_device(device, model)
+        if args.delta:
+            baseline = copy.deepcopy(model)
+            baseline['features'] = {name: False for name in model.get('features', {})}
+            content = f"! Delta TV3 cho {device.hostname}: phần mới so với overlay 18/11 đang chạy trên lab\n"
+            content += delta(render_device(device, baseline), render_device(device, model))
         if args.check:
             if not path.exists() or path.read_text(encoding='utf-8') != content:
                 stale.append(path.name)

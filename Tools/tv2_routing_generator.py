@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Bộ sinh cấu hình Routing/WAN/NAT cho Thành viên 2 (TVI - BTL2).
 
-Cập nhật theo kế hoạch sửa lỗi & nâng cấp BTL2:
-- Task 5: OSPFv2/OSPFv3 underlay + BGP dual-stack qua GRE/IPsec tunnel.
-- Task 6: DPD (`crypto isakmp keepalive 10 3 periodic`) để dọn SA treo khi link flap.
-- Task 7: BFD cho OSPF và BGP thay vì ép timer quá ngắn gây flap trên EVE CE.
-- Task 8: IP SLA + track giám sát next-hop ISP cho default route WAN.
-- Task 9: BGP hardening (MD5 từ biến môi trường, maximum-prefix, chặn bogon inbound,
-          `aggregate-address ... summary-only` cho prefix site).
-- Task 10: Hỗ trợ Tunnel T5 nối trực tiếp Hà Nội <-> Đà Nẵng (mặc định bật, có thể tắt).
+Cập nhật theo phản hồi TV1 (PR #8) và kế hoạch sửa lỗi BTL2:
+- Giữ `network <site_v4> mask 255.255.0.0` (kèm route Null0) để mô phỏng liên site & DHCP relay.
+- Đồng bộ IPv6 Loopback0 (`2001:db8:<site>:ff::<idx>/128`) và Tunnel (`2001:db8:0:1::/127`) theo schema.
+- Giảm local-pref T5 (120) để ưu tiên đường qua HQ (200), tránh routing loop giữa Hà Nội và Đà Nẵng.
+- Mặc định ghi placeholder `<PSK_CHUNG_CUA_LAB>` để an toàn khi chạy CI / secret_scan.
 """
 
 from __future__ import annotations
@@ -42,22 +39,19 @@ from pydantic import (
 
 LOG = logging.getLogger("tv2_routing")
 
-# --- Hằng số thiết kế ---
 OUTPUT_SUBDIR = Path("Configurations") / "Member2_Overlays"
 PSK_ENV_DEFAULT = "TVI_IPSEC_PSK"
 BGP_MD5_ENV_DEFAULT = "TVI_BGP_MD5_KEY"
+PSK_PLACEHOLDER = "<PSK_CHUNG_CUA_LAB>"
 
 OSPF_REF_BW_MBPS = 100000
-# Task 7: Dùng BFD (300ms x 3) + giữ timer OSPF/BGP mặc định để giảm tải CPU trên EVE CE.
 BFD_TX_MS = 300
 BFD_RX_MS = 300
 BFD_MULTIPLIER = 3
 
-# Task 6: DPD periodic giúp phát hiện peer chết và dọn ISAKMP/IPsec SA cũ sau khi link lên lại.
 DPD_INTERVAL_S = 10
 DPD_RETRY_S = 3
 
-# GRE + ESP overhead -> MTU 1400 tránh phân mảnh.
 TUNNEL_IP_MTU = 1400
 TUNNEL_TCP_MSS_V4 = 1360
 TUNNEL_TCP_MSS_V6 = 1340
@@ -65,7 +59,6 @@ DEFAULT_REDIST_METRIC = 10
 BGP_MAX_PREFIX_ISP = 16
 BGP_MAX_PREFIX_PEER = 64
 
-# Task 8: IP SLA kiểm tra reachability tới ISP gateway.
 IP_SLA_FREQ_S = 2
 IP_SLA_TIMEOUT_MS = 1000
 IP_SLA_THRESHOLD_MS = 500
@@ -149,8 +142,8 @@ class Router(_Frozen):
 
     @property
     def loopback_v6(self) -> IPv6Interface:
-        """Loopback0 IPv6 /128."""
-        return IPv6Interface(f"2001:db8:{self.site_id}:ffff::{self.index}/128")
+        """Loopback0 IPv6 /128 theo schema (:ff::)."""
+        return IPv6Interface(f"2001:db8:{self.site_id}:ff::{self.index}/128")
 
 
 class TunnelEnd(_Frozen):
@@ -295,7 +288,7 @@ def resolve_tunnels(topo: Topology, router: Router) -> list[ResolvedTunnel]:
 
 
 def render_base_and_ipsla(router: Router) -> list[str]:
-    """Sinh cấu hình nền Loopback0, WAN, BFD interface và IP SLA + track (Task 7, 8)."""
+    """Sinh cấu hình nền Loopback0, WAN, BFD interface và IP SLA + track."""
     cfg = [
         "!",
         "! --- [BASE + TASK 7/8] Loopback0, WAN, BFD & IP SLA ---",
@@ -316,7 +309,6 @@ def render_base_and_ipsla(router: Router) -> list[str]:
             " no shutdown",
         ]
 
-    # Task 8: IP SLA ping ISP gateway để phát hiện mất kết nối lớp mạng dù cổng còn UP.
     for w in router.wans:
         cfg += [
             f"ip sla {w.sla_id}",
@@ -326,21 +318,20 @@ def render_base_and_ipsla(router: Router) -> list[str]:
             f" frequency {IP_SLA_FREQ_S}",
             f"ip sla schedule {w.sla_id} life forever start-time now",
             f"track {w.track_id} ip sla {w.sla_id} reachability",
-            f" delay down 2 up 4",
+            " delay down 2 up 4",
             f"ip route 0.0.0.0 0.0.0.0 {w.iface} {w.isp_ip} {w.default_admin_distance} track {w.track_id}",
         ]
     return cfg
 
 
 def render_policy(topo: Topology, router: Router, tunnels: list[ResolvedTunnel]) -> list[str]:
-    """Sinh prefix-list chặn bogon, cho phép aggregate và route-map điều hướng (Task 9)."""
+    """Sinh prefix-list và route-map."""
     own = topo.site(router.site_id)
     remote = [s for s in topo.sites if s.id != own.id]
     cfg = [
         "!",
         "! --- [TASK 9] Prefix-list (Bogon + Aggregate) & Route-map ---",
         "ip prefix-list DEFAULT_ONLY seq 5 permit 0.0.0.0/0",
-        # Chặn bogon/RFC1918/link-local/loopback/multicast ở chiều inbound từ ISP.
         "ip prefix-list BOGON_V4 seq 5 deny 0.0.0.0/8 le 32",
         "ip prefix-list BOGON_V4 seq 10 deny 10.0.0.0/8 le 32",
         "ip prefix-list BOGON_V4 seq 15 deny 127.0.0.0/8 le 32",
@@ -358,7 +349,6 @@ def render_policy(topo: Topology, router: Router, tunnels: list[ResolvedTunnel])
     for i, s in enumerate(remote, start=1):
         cfg.append(f"ipv6 prefix-list V6_REMOTE_SITES seq {i * 5} permit {s.v6_aggregate}")
 
-    # Không quảng bá prefix nội bộ ra ISP.
     cfg.append("route-map RM_ISP_OUT deny 10")
     for pref in sorted({w.local_pref for w in router.wans}, reverse=True):
         cfg += [
@@ -382,8 +372,8 @@ def render_policy(topo: Topology, router: Router, tunnels: list[ResolvedTunnel])
     return cfg
 
 
-def render_ipsec_tunnels(tunnels: list[ResolvedTunnel], psk: str) -> list[str]:
-    """Sinh IPsec profile có DPD (Task 6) và các GRE Tunnel dual-stack (Task 5, 10)."""
+def render_ipsec_tunnels(tunnels: list[ResolvedTunnel], psk_display: str) -> list[str]:
+    """Sinh IPsec profile có DPD và các GRE Tunnel dual-stack."""
     cfg = [
         "!",
         "! --- [TASK 5, 6, 10] IPSEC (WITH DPD) + GRE TUNNEL ---",
@@ -395,7 +385,7 @@ def render_ipsec_tunnels(tunnels: list[ResolvedTunnel], psk: str) -> list[str]:
         f"crypto isakmp keepalive {DPD_INTERVAL_S} {DPD_RETRY_S} periodic",
     ]
     for t in tunnels:
-        cfg.append(f"crypto isakmp key {psk} address {t.dst_ip}")
+        cfg.append(f"! NHAP TAY PSK KHI NAP LAB: crypto isakmp key {psk_display} address {t.dst_ip}")
     cfg += [
         "crypto ipsec transform-set TS_AES256 esp-aes 256 esp-sha-hmac",
         " mode transport",
@@ -422,7 +412,7 @@ def render_ipsec_tunnels(tunnels: list[ResolvedTunnel], psk: str) -> list[str]:
 
 
 def render_ospf(topo: Topology, router: Router) -> list[str]:
-    """Sinh OSPFv2/OSPFv3 với BFD và timer mặc định để ổn định trên EVE CE (Task 5, 7)."""
+    """Sinh OSPFv2/OSPFv3 với BFD."""
     site = topo.site(router.site_id)
     metric = router.ospf_default_metric
     default_line = (
@@ -469,7 +459,7 @@ def render_bgp(
     tunnels: list[ResolvedTunnel],
     bgp_md5_key: Optional[str],
 ) -> list[str]:
-    """Sinh BGP dual-stack với BFD, MD5, maximum-prefix và aggregate-address (Task 5, 7, 9)."""
+    """Sinh BGP dual-stack với `network` statement cho site aggregate."""
     site = topo.site(router.site_id)
     cfg = [
         "!",
@@ -517,7 +507,7 @@ def render_bgp(
     cfg += [
         " !",
         " address-family ipv4",
-        f"  aggregate-address {site.v4_aggregate.network_address} {site.v4_aggregate.netmask} summary-only",
+        f"  network {site.v4_aggregate.network_address} mask {site.v4_aggregate.netmask}",
     ]
     for w in router.wans:
         cfg += [
@@ -553,7 +543,6 @@ def render_bgp(
     cfg += [
         " exit-address-family",
         "!",
-        # Giữ Null0 route để aggregate-address luôn có route thành phần trong RIB/rib-failure-safe.
         f"ip route {site.v4_aggregate.network_address} {site.v4_aggregate.netmask} Null0",
         f"ipv6 route {site.v6_aggregate} Null0",
     ]
@@ -589,7 +578,7 @@ def render_nat(topo: Topology, router: Router) -> list[str]:
 def render_router(
     topo: Topology,
     router: Router,
-    psk: str,
+    psk_display: str,
     bgp_md5_key: Optional[str],
 ) -> str:
     """Ghép cấu hình hoàn chỉnh cho một router biên."""
@@ -599,7 +588,7 @@ def render_router(
         "! Lưu ý: EVPN-VXLAN là mục thiết kế/PoC riêng (Task 11), không giả vờ cấu hình trên vIOS.",
         *render_base_and_ipsla(router),
         *render_policy(topo, router, tunnels),
-        *render_ipsec_tunnels(tunnels, psk),
+        *render_ipsec_tunnels(tunnels, psk_display),
         *render_ospf(topo, router),
         *render_bgp(topo, router, tunnels, bgp_md5_key),
         *render_nat(topo, router),
@@ -612,7 +601,7 @@ def render_router(
 
 
 def build_topology(include_t5: bool = True) -> Topology:
-    """Khai báo topology TVI cho TV2 (bao gồm T5 theo Task 10)."""
+    """Khai báo topology TVI cho TV2."""
     isp_a, isp_b = 64500, 64501
     return Topology(
         sites=[
@@ -722,7 +711,7 @@ def build_topology(include_t5: bool = True) -> Topology:
             TunnelLink(
                 name="T1",
                 net_v4=IPv4Network("10.0.1.0/30"),
-                net_v6=IPv6Network("2001:db8:fe:1::/127"),
+                net_v6=IPv6Network("2001:db8:0:1::/127"),
                 a=TunnelEnd(router="HCMC-EDGE-RTR01", src_iface="Gi0/0"),
                 b=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/0"),
                 local_pref=200,
@@ -730,7 +719,7 @@ def build_topology(include_t5: bool = True) -> Topology:
             TunnelLink(
                 name="T2",
                 net_v4=IPv4Network("10.0.1.4/30"),
-                net_v6=IPv6Network("2001:db8:fe:2::/127"),
+                net_v6=IPv6Network("2001:db8:0:1::2/127"),
                 a=TunnelEnd(router="HCMC-EDGE-RTR01", src_iface="Gi0/0"),
                 b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/0"),
                 local_pref=200,
@@ -738,7 +727,7 @@ def build_topology(include_t5: bool = True) -> Topology:
             TunnelLink(
                 name="T3",
                 net_v4=IPv4Network("10.0.1.8/30"),
-                net_v6=IPv6Network("2001:db8:fe:3::/127"),
+                net_v6=IPv6Network("2001:db8:0:1::4/127"),
                 a=TunnelEnd(router="HCMC-EDGE-RTR02", src_iface="Gi0/0"),
                 b=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/1"),
                 local_pref=100,
@@ -746,7 +735,7 @@ def build_topology(include_t5: bool = True) -> Topology:
             TunnelLink(
                 name="T4",
                 net_v4=IPv4Network("10.0.1.12/30"),
-                net_v6=IPv6Network("2001:db8:fe:4::/127"),
+                net_v6=IPv6Network("2001:db8:0:1::6/127"),
                 a=TunnelEnd(router="HCMC-EDGE-RTR02", src_iface="Gi0/0"),
                 b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/1"),
                 local_pref=100,
@@ -754,10 +743,10 @@ def build_topology(include_t5: bool = True) -> Topology:
             TunnelLink(
                 name="T5",
                 net_v4=IPv4Network("10.0.1.16/30"),
-                net_v6=IPv6Network("2001:db8:fe:5::/127"),
+                net_v6=IPv6Network("2001:db8:0:1::8/127"),
                 a=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/0"),
                 b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/0"),
-                local_pref=150,
+                local_pref=120,
                 enabled=include_t5,
             ),
         ],
@@ -778,8 +767,10 @@ def find_repo_root(explicit: Optional[Path]) -> Path:
     raise FileNotFoundError("Không tìm thấy Configurations/; dùng --repo-root để chỉ định")
 
 
-def get_psk(env_name: str) -> str:
-    """Đọc PSK IPsec từ biến môi trường (hoặc hỏi tương tác nếu chạy TTY)."""
+def get_psk_display(env_name: str, allow_real_secret: bool) -> str:
+    """Lấy chuỗi hiển thị PSK: mặc định trả về placeholder để an toàn với CI/secret_scan."""
+    if not allow_real_secret:
+        return PSK_PLACEHOLDER
     psk = os.environ.get(env_name)
     if not psk:
         if not sys.stdin.isatty():
@@ -820,16 +811,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--psk-env", default=PSK_ENV_DEFAULT, help="Tên biến môi trường chứa IPsec PSK")
     parser.add_argument("--md5-env", default=BGP_MD5_ENV_DEFAULT, help="Tên biến môi trường chứa BGP MD5 key")
     parser.add_argument("--no-t5", action="store_true", help="Tắt tunnel trực tiếp T5 Hà Nội <-> Đà Nẵng")
+    parser.add_argument(
+        "--embed-secret",
+        action="store_true",
+        help="Chỉ dùng khi nạp lab cục bộ; KHÔNG commit kết quả ra repo",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     try:
         root = find_repo_root(args.repo_root)
-        psk = get_psk(args.psk_env)
+        psk_display = get_psk_display(args.psk_env, allow_real_secret=args.embed_secret)
         bgp_md5_key = get_optional_md5(args.md5_env)
         topo = build_topology(include_t5=not args.no_t5)
         rendered = {
-            r.hostname: render_router(topo, r, psk, bgp_md5_key) for r in topo.routers
+            r.hostname: render_router(topo, r, psk_display, bgp_md5_key) for r in topo.routers
         }
     except (FileNotFoundError, ValueError, ValidationError) as exc:
         LOG.error("%s", exc)
@@ -843,7 +839,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     except OSError as exc:
         LOG.error("Ghi file thất bại: %s", exc)
         return 1
-    LOG.warning("File .cfg sinh ra chứa secret ở dạng plaintext: không commit file secret thật lên git.")
+    if args.embed_secret:
+        LOG.warning("Đang nhúng secret thật: KHÔNG commit các file .cfg này lên Git.")
     return 0
 
 

@@ -25,6 +25,7 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | 2 · HCMC biên + Internet | ISPA, ISPB, HCMC-EDGE-RTR01/02, HCMC-CORE-SW01/02, HCMC-ACC-SW01, HCMC-SRV01, PC-HQ-V20 | OS-01, OS-02, OS-05, BG-01, BG-02, BG-07, BG-08, SE-07, SE-08, SE-09, QS-02, FO-01, FO-02 |
 | 3 · Liên site (cần RAM VM ≥ 10 GB) | ISPA, ISPB, 4 router biên, HCMC-CORE-SW01, HCMC-ACC-SW01, HCMC-SRV01, HANOI-RND-SW01, DANANG-LOG-SW01, PC-HQ-V20/V30, PC-HAN-V20, PC-DAD-V30/V80 | L2-01/03 (phần chi nhánh), OS-01 (chi nhánh), BG-03..06, FH-04, QS-01, QS-04, FO-03..06 |
 | 4 · Cần dựng HCMC-AUTO01 | Như đợt 2 + HCMC-AUTO01 | SE-03 (chiều được phép), QS-03, AU-01..04 |
+| 5 · Nâng cấp (sau PR #8 của TV1 + bản sửa BGP của TV2) | Như đợt 3 + HCMC-CORE-SW02, HANOI-RND-SW02, HCMC-AUTO01 | OS-07, OS-08, FH-06, FH-07, BG-09..12, SE-11..14. Thu bằng `python Automation/collect_evidence.py --ids ...` |
 | — | — | OS-04: N-A trên switch (ghi version vIOS-L2), chụp phần router nếu muốn |
 
 ---
@@ -49,6 +50,8 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | FH-03 | `FH-03_PC-HQ-V20_ip-dhcp.txt`, `FH-03_HCMC-SRV01_dnsmasq-log.txt` | PC: `ip dhcp`, `show ip`; SRV01: `sudo journalctl -u dnsmasq -n 20 --no-pager` | `DORA`, IP `10.1.16.x`/23, GW `10.1.16.1`, DNS `10.1.160.10`; log có DHCPACK | ✅ (png 17/11: 10.1.17.24, log đủ DISCOVER/OFFER/REQUEST/ACK) |
 | FH-04 | `FH-04_PC-HAN-V20_ip-dhcp.txt`, `FH-04_HCMC-SRV01_dnsmasq-log.txt` | Bật ISPA, HCMC-EDGE-RTR01, CORE-SW01, ACC-SW01, SRV01, HANOI-RND-RTR01, HANOI-RND-SW01, PC-HAN-V20. PC: `ip dhcp`, `show ip` | IP `10.2.16.x`/21, GW `10.2.16.1`; log ghi `via 10.2.16.2` | ✅ (png PC `DORA 10.2.21.170`; log SRV01 DHCPOFFER/REQUEST/ACK 10.2.21.170. Ghi chú: khi SW02 chạy cùng thì 2 relay, SW02 snooping nuốt OFFER, FIX_NOTES #17) |
 | FH-05 | `FH-05_HCMC-SRV01_nslookup.txt` | SRV01: `nslookup hcmc-core-sw01.tvi.lab 10.1.160.10` và `nslookup 10.1.255.11 10.1.160.10` | Ra `10.1.255.11` và tên PTR tương ứng | ✅ (png: A + AAAA; PTR 10.1.255.11 → hcmc-core-sw01.tvi.lab) |
+| FH-06 | `FH-06_HCMC-CORE-SW01_show-track-20.txt`, `FH-06_HANOI-RND-SW01_show-track-20.txt` | `show track 20`; thử: shutdown 2 cổng routed lên router biên → `show standby brief` | `Reachability is Up`; khi mất default: SW01 giảm 20 priority, sang `Standby` (TV1 task 8) | ⏳ chờ lab |
+| FH-07 | `FH-07_HCMC-CORE-SW01_show-ip-dhcp-snooping.txt`, `FH-07_HCMC-ACC-SW01_show-ip-dhcp-snooping-binding.txt` | Core **không** gõ `no ip dhcp snooping`; PC VLAN 10 `ip dhcp`; `show ip dhcp snooping`, `show ip dhcp snooping binding` | Snooping bật trên core mà DHCP vẫn relay; binding có IP của PC (TV1 task 3) | ⏳ chờ lab |
 
 ## Evidence/OSPF/
 
@@ -59,6 +62,9 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | OS-03 | `OS-03_HCMC-CORE-SW01_show-ip-ospf-interface-brief.txt` | `show ip ospf interface brief` | Chỉ Gi0/0, Gi0/1, Vlan900 có neighbor; SVI người dùng có trong danh sách nhưng passive | ✅ (png) |
 | OS-04 | `OS-04_HCMC-EDGE-RTR01_show-ipv6-ospf-neighbor.txt` | `show ipv6 ospf neighbor` (chỉ router) | RTR01↔RTR02 qua Gi0/3 `FULL` | ✅ router: EDGE-RTR01↔RTR02 Gi0/3 `FULL/ -`; switch N-A: vIOS-L2 `15.2(4.0.55)E` không có OSPFv3 (png show version) |
 | OS-05 | `OS-05_HCMC-CORE-SW01_show-ip-route-default.txt` | `show ip route 0.0.0.0` | `O*E2` qua `10.1.254.1`, metric 10 | ✅ |
+| OS-06 | `OS-06_HCMC-CORE-SW01_show-ipv6-route-ospf.txt`, `OS-06_HCMC-EDGE-RTR01_show-ipv6-route-ospf.txt` | `show ipv6 route ospf` | Có prefix IPv6 các site (TV2 task 5, cần image switch mới) | ⏳ chờ task 1 + 5 |
+| OS-07 | `OS-07_<thiết bị>_show-bfd-neighbors.txt` (HCMC-EDGE-RTR01, HCMC-CORE-SW01, HANOI-RND-RTR01, HANOI-RND-SW01) | `show bfd neighbors` | Phiên `Up` với router/switch láng giềng (TV1 + TV2 task 7) | ⏳ chờ lab |
+| OS-08 | `OS-08_HCMC-CORE-SW01_show-ip-ospf-interface-gigabitethernet0-0.txt`, `OS-08_HCMC-EDGE-RTR01_show-ip-ospf-interface-gigabitethernet0-1.txt` | `show ip ospf interface Gi0/0` (SW) / `Gi0/1` (RTR) | `Hello 10, Dead 40`, có `BFD enabled` (task 7) | ⏳ chờ lab |
 
 ## Evidence/BGP_WAN/
 
@@ -72,6 +78,10 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | BG-06 | `BG-06_PC-HQ-V20_ping-PC-HAN-V20.txt`, `BG-06_PC-HQ-V30_ping-PC-DAD-V30.txt`, `BG-06_PC-HQ-V20_trace-PC-HAN-V20.txt` | PC: `ping 10.2.16.11`; `trace 10.2.16.11` | Thông; trace đi qua `10.0.1.x` (tunnel). Chỉ test **cùng VLAN** (khác VLAN bị chặn theo chính sách) | ✅ (png 17/11: ping 5/5 tới 10.2.21.170; trace 10.1.16.2 → 10.1.254.1 → **10.0.1.2 (tunnel)** → 10.2.254.2 → đích, hop cuối Port Unreachable = tới nơi) |
 | BG-07 | `BG-07_HCMC-EDGE-RTR01_advertised-to-ISPA.txt` | `show ip bgp neighbors 203.0.113.1 advertised-routes` | Trống: không quảng bá 10.x ra ISP | ✅ (png) |
 | BG-08 | `BG-08_PC-HQ-V20_ping-internet.txt`, `BG-08_HCMC-EDGE-RTR01_show-ip-nat-translations.txt` | PC: `ping 192.0.2.80`; RTR01: `show ip nat translations` ngay sau đó | Thông; có dòng `10.1.x → 203.0.113.2` | ✅ (png 17/11: 5/5 + 5 dòng icmp 10.1.17.24 → 203.0.113.2) |
+| BG-09 | `BG-09_<RTR>_show-crypto-isakmp-sa-detail.txt` (HCMC-EDGE-RTR01, HANOI-RND-RTR01) | `show crypto isakmp sa detail \| include peer\|DPD\|keepalive` | DPD/keepalive 10/3 (TV2 task 6) | ⏳ chờ lab |
+| BG-10 | `BG-10_<RTR>_show-track-brief.txt`, `BG-10_<RTR>_show-ip-sla-statistics.txt` (HCMC-EDGE-RTR01, HANOI-RND-RTR01) | `show track brief`; `show ip sla statistics` | Track `Up`, SLA `OK` (TV2 task 8) | ⏳ chờ lab |
+| BG-11 | `BG-11_<RTR>_show-interfaces-tunnel3.txt`, `BG-11_<RTR>_show-crypto-ipsec-sa-interface-tunnel3.txt` (HANOI-RND-RTR01, DANANG-LOG-RTR01) | `show interfaces Tunnel3`; `show crypto ipsec sa interface Tunnel3` | Tunnel3 up/up, pkts encaps/decaps tăng (TV2 task 10) | ⏳ chờ lab |
+| BG-12 | `BG-12_HANOI-RND-RTR01_show-ip-bgp-neighbors-203-0-113-5.txt` | `show ip bgp neighbors 203.0.113.5 \| include BGP state\|Maximum prefixes\|prefix-list\|BFD` | Established, maximum-prefix, prefix-list bogon, BFD (TV2 task 9) | ⏳ chờ lab |
 
 ## Evidence/Security/ (🔒 sau khi dán `_2_security`)
 
@@ -86,6 +96,11 @@ Mỗi file **một thiết bị, một lệnh**, phải thấy **dấu nhắc c�
 | SE-07 | `SE-07_HCMC-EDGE-RTR01_show-ip-ssh.txt`, `SE-07_HCMC-SRV01_telnet-refused.txt` | RTR01: `show ip ssh`; SRV01: `nc -vz 10.1.255.1 23` | `SSH Enabled - version 2.0`; cổng 23 bị từ chối | ✅ (png: `nc` báo `No route to host`) |
 | SE-08 | `SE-08_HCMC-EDGE-RTR01_show-run-snmp.txt` | `show running-config \| include snmp` | Không có community. Chính sách: **tắt SNMP** (ghi đúng như vậy, không ghi là SNMPv3 đang chạy) | ✅ (png) |
 | SE-09 | `SE-09_HCMC-EDGE-RTR01_zbf-sessions.txt`, `SE-09_ISPA-RTR01_unsolicited-blocked.txt` | Trong lúc PC ping `192.0.2.80`: RTR01 `show policy-map type inspect zone-pair sessions`; ISPA: `telnet 203.0.113.2` | Có phiên inspect; ISPA vào thẳng router **bị drop** | ✅ (png: M3-IN-OUT 1 phiên; ISPA telnet `timed out`) |
+| SE-10 | `SE-10_<SW>_show-ipv6-nd-raguard-policy.txt` (HCMC-ACC-SW01, HANOI-RND-SW01) | `show ipv6 nd raguard policy` | Policy M3-RA-HOST/ROUTER gắn đúng cổng (task 12, cần image mới) | ⏳ chờ task 1 |
+| SE-11 | `SE-11_HCMC-EDGE-RTR01_show-policy-map-control-plane.txt` | `show policy-map control-plane` | Class M3-COPP-* có đếm gói, routing không bị drop (task 13) | ⏳ chờ lab |
+| SE-12 | `SE-12_HCMC-EDGE-RTR01_show-access-lists-m3-wan-antispoof.txt` | `show access-lists M3-WAN-ANTISPOOF` | ACL gắn vào WAN; dòng `permit ip any any` có đếm (task 13) | ⏳ chờ lab |
+| SE-13 | `SE-13_<thiết bị>_show-ntp-associations-detail.txt` (HCMC-EDGE-RTR01, HCMC-CORE-SW01) | `show ntp associations detail \| include configured\|authenticated\|sane` | `authenticated` (task 13, khóa gõ tay) | ⏳ chờ lab |
+| SE-14 | `SE-14_HCMC-EDGE-RTR01_show-aaa-servers.txt` | `show aaa servers`; SSH bằng user RADIUS | RADIUS `UP`; tắt SRV01 vẫn vào bằng user local (task 14) | ⏳ chờ lab |
 
 ## Evidence/QoS/
 
