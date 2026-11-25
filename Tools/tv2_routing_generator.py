@@ -4,7 +4,8 @@
 Cập nhật theo phản hồi TV1 (PR #8) và kế hoạch sửa lỗi BTL2:
 - Giữ `network <site_v4> mask 255.255.0.0` (kèm route Null0) để mô phỏng liên site & DHCP relay.
 - Đồng bộ IPv6 Loopback0 (`2001:db8:<site>:ff::<idx>/128`) và Tunnel (`2001:db8:0:1::/127`) theo schema.
-- Giảm local-pref T5 (120) để ưu tiên đường qua HQ (200), tránh routing loop giữa Hà Nội và Đà Nẵng.
+- T5 chỉ nhận prefix của site đầu kia (route-map RM_T5_IN, LP 250), không làm transit tới HQ:
+  Hà Nội <-> Đà Nẵng đi thẳng qua T5, và không còn routing loop khi HQ chỉ còn RTR02.
 - Mặc định ghi placeholder `<PSK_CHUNG_CUA_LAB>` để an toàn khi chạy CI / secret_scan.
 """
 
@@ -163,6 +164,8 @@ class TunnelLink(_Frozen):
     b: TunnelEnd
     local_pref: int = Field(ge=1, le=1000)
     enabled: bool = True
+    # Tunnel ngang giữa 2 chi nhánh (T5): chỉ nhận prefix của chính site đầu kia, không làm transit
+    peer_site_only: bool = False
 
     @model_validator(mode="after")
     def _prefix_len(self) -> "TunnelLink":
@@ -187,6 +190,8 @@ class ResolvedTunnel(_Frozen):
     dst_ip: IPv4Address
     isp_gateway: IPv4Address
     local_pref: int
+    peer_site_id: int
+    peer_site_only: bool
 
 
 class Topology(_Frozen):
@@ -282,6 +287,8 @@ def resolve_tunnels(topo: Topology, router: Router) -> list[ResolvedTunnel]:
                 dst_ip=_wan_of(peer, theirs.src_iface).ip.ip,
                 isp_gateway=_wan_of(router, mine.src_iface).isp_ip,
                 local_pref=t.local_pref,
+                peer_site_id=peer.site_id,
+                peer_site_only=t.peer_site_only,
             )
         )
     return out
@@ -356,7 +363,21 @@ def render_policy(topo: Topology, router: Router, tunnels: list[ResolvedTunnel])
             " match ip address prefix-list DEFAULT_ONLY",
             f" set local-preference {pref}",
         ]
-    for pref in sorted({t.local_pref for t in tunnels}, reverse=True):
+    for t in tunnels:
+        if not t.peer_site_only:
+            continue
+        ps = topo.site(t.peer_site_id)
+        cfg += [
+            f"ip prefix-list SITE{ps.id}_ONLY seq 5 permit {ps.v4_aggregate}",
+            f"ipv6 prefix-list SITE{ps.id}_ONLY_V6 seq 5 permit {ps.v6_aggregate}",
+            f"route-map RM_{t.name}_IN permit 10",
+            f" match ip address prefix-list SITE{ps.id}_ONLY",
+            f" set local-preference {t.local_pref}",
+            f"route-map RM_{t.name}_IN_V6 permit 10",
+            f" match ipv6 address prefix-list SITE{ps.id}_ONLY_V6",
+            f" set local-preference {t.local_pref}",
+        ]
+    for pref in sorted({t.local_pref for t in tunnels if not t.peer_site_only}, reverse=True):
         cfg += [
             f"route-map RM_TUNNEL_IN_{pref} permit 10",
             " match ip address prefix-list TVI_AGGREGATES",
@@ -370,6 +391,13 @@ def render_policy(topo: Topology, router: Router, tunnels: list[ResolvedTunnel])
         " match ipv6 address prefix-list V6_REMOTE_SITES",
     ]
     return cfg
+
+
+def _rm_in(t: ResolvedTunnel, v6: bool = False) -> str:
+    """Tên route-map inbound cho tunnel: T5 dùng route-map riêng chỉ nhận site đầu kia."""
+    if t.peer_site_only:
+        return f"RM_{t.name}_IN_V6" if v6 else f"RM_{t.name}_IN"
+    return f"RM_TUNNEL6_IN_{t.local_pref}" if v6 else f"RM_TUNNEL_IN_{t.local_pref}"
 
 
 def render_ipsec_tunnels(tunnels: list[ResolvedTunnel], psk_display: str) -> list[str]:
@@ -520,7 +548,7 @@ def render_bgp(
     for t in tunnels:
         cfg += [
             f"  neighbor {t.peer_v4} activate",
-            f"  neighbor {t.peer_v4} route-map RM_TUNNEL_IN_{t.local_pref} in",
+            f"  neighbor {t.peer_v4} route-map {_rm_in(t)} in",
             f"  neighbor {t.peer_v4} maximum-prefix {BGP_MAX_PREFIX_PEER} 80",
         ]
     if ibgp_v4 is not None:
@@ -535,7 +563,7 @@ def render_bgp(
     for t in tunnels:
         cfg += [
             f"  neighbor {t.peer_v6} activate",
-            f"  neighbor {t.peer_v6} route-map RM_TUNNEL6_IN_{t.local_pref} in",
+            f"  neighbor {t.peer_v6} route-map {_rm_in(t, v6=True)} in",
             f"  neighbor {t.peer_v6} maximum-prefix {BGP_MAX_PREFIX_PEER} 80",
         ]
     if ibgp_v6 is not None:
@@ -746,8 +774,11 @@ def build_topology(include_t5: bool = True) -> Topology:
                 net_v6=IPv6Network("2001:db8:0:1::8/127"),
                 a=TunnelEnd(router="HANOI-RND-RTR01", src_iface="Gi0/0"),
                 b=TunnelEnd(router="DANANG-LOG-RTR01", src_iface="Gi0/0"),
-                local_pref=120,
+                # T5 chỉ mang prefix Hà Nội <-> Đà Nẵng (peer_site_only), nên đặt LP cao hơn T1/T2 (200)
+                # để traffic giữa 2 chi nhánh đi thẳng qua T5; prefix HCMC không bao giờ đi qua T5 nên không loop.
+                local_pref=250,
                 enabled=include_t5,
+                peer_site_only=True,
             ),
         ],
     )
