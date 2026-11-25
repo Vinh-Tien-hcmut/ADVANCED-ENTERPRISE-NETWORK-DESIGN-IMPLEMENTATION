@@ -171,6 +171,8 @@ ipv6 access-list M3-V10-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:10::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:10::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:10::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:10::/64 host 2001:db8:1:99::100 echo-reply
@@ -222,6 +224,8 @@ ipv6 access-list M3-V20-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:20::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:20::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:20::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:20::/64 host 2001:db8:1:99::100 echo-reply
@@ -272,6 +276,8 @@ ipv6 access-list M3-V30-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:30::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:30::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:30::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:30::/64 host 2001:db8:1:99::100 echo-reply
@@ -322,6 +328,8 @@ ipv6 access-list M3-V60-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:60::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:60::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:60::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:60::/64 host 2001:db8:1:99::100 echo-reply
@@ -366,6 +374,8 @@ ipv6 access-list M3-V40-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:40::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:40::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:40::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:40::/64 host 2001:db8:1:99::100 echo-reply
@@ -401,6 +411,8 @@ ipv6 access-list M3-V41-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:41::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:41::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:41::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:41::/64 host 2001:db8:1:99::100 echo-reply
@@ -436,6 +448,8 @@ ipv6 access-list M3-V42-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:42::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:42::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:42::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:42::/64 host 2001:db8:1:99::100 echo-reply
@@ -471,6 +485,8 @@ ipv6 access-list M3-V43-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:43::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:43::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:43::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:43::/64 host 2001:db8:1:99::100 echo-reply
@@ -506,6 +522,8 @@ ipv6 access-list M3-V44-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:44::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:44::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:44::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:44::/64 host 2001:db8:1:99::100 echo-reply
@@ -541,6 +559,8 @@ ipv6 access-list M3-V45-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:45::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:45::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:45::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:45::/64 host 2001:db8:1:99::100 echo-reply
@@ -578,6 +598,8 @@ ipv6 access-list M3-V50-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:50::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:50::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:50::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:50::/64 host 2001:db8:1:99::100 echo-reply
@@ -619,6 +641,8 @@ ipv6 access-list M3-V80-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:80::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:80::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:80::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:80::/64 host 2001:db8:1:99::100 echo-reply
@@ -674,6 +698,8 @@ ipv6 access-list M3-V70-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:70::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:70::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit tcp 2001:db8:3:70::/64 host 2001:db8:1:99::100 established
  permit icmp 2001:db8:3:70::/64 host 2001:db8:1:99::100 echo-reply
@@ -705,6 +731,8 @@ ipv6 access-list M3-V99-6
  permit icmp any any nd-na
  permit icmp any ff02::2/128 router-solicitation
  permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:99::/64 eq 546 ff02::1:2/128 eq 547
+ permit udp 2001:db8:3:99::/64 eq 546 host 2001:db8:1:90::10 eq 547
  permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029
  permit ipv6 host 2001:db8:1:99::100 any
  permit udp 2001:db8:3:99::/64 host 2001:db8:1:90::10 eq 123

@@ -26,7 +26,7 @@ BACKUP_DIR, LOG_DIR = BASE_DIR / "backups", BASE_DIR / "logs"
 LOG_FILE = LOG_DIR / "automation.log"
 ENV_USER, ENV_PASS, ENV_ENABLE = "TVI_SSH_USER", "TVI_SSH_PASS", "TVI_SSH_ENABLE"
 STATE_COMMANDS = ("show running-config", "show ip interface brief")
-CLI_ERROR = r"(?im)^\s*%\s*(?:Invalid|Incomplete|Ambiguous|Error|Failed|Access denied)"
+CLI_ERROR = r"(?im)^\s*%\s*(?:Invalid|Incomplete|Ambiguous|Error|Failed|Failure|Access denied|Authorization failed|Unrecognized|Unknown command|Command rejected)"
 LOGGER = logging.getLogger("tvi")
 
 
@@ -165,6 +165,8 @@ def validate_inventory(devices: list[Device]) -> None:
     for device in devices:
         if not isinstance(device.hostname, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}", device.hostname):
             raise ValueError("hostname must be a safe device name")
+        if not isinstance(device.ip, str):
+            raise ValueError("management IP must be a numeric address string")
         address = str(ipaddress.ip_address(device.ip))
         if type(device.port) is not int or not 1 <= device.port <= 65535:
             raise ValueError("invalid SSH port")

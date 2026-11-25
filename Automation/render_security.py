@@ -81,6 +81,8 @@ def client_acl(site: dict, vlan: int, model: dict, ipv6: bool = False) -> list[s
         # Chỉ mở ngoại lệ ND/RS cần thiết, không cho phép toàn bộ ICMPv6 vượt chính sách cách ly.
         rules += ["permit icmp any any nd-ns", "permit icmp any any nd-na", "permit icmp any ff02::2/128 router-solicitation",
                   "permit udp fe80::/10 eq 546 ff02::1:2/128 eq 547",
+                  f"permit udp {source} eq 546 ff02::1:2/128 eq 547",
+                  f"permit udp {source} eq 546 host {svc['infrastructure']} eq 547",
                   "permit udp fe80::/10 eq 2029 ff02::66/128 eq 2029"]
     else:
         rules += ["permit udp host 0.0.0.0 eq bootpc host 255.255.255.255 eq bootps",
@@ -147,6 +149,8 @@ def server_acl(site: dict, model: dict, ipv6: bool = False) -> list[str]:
                 rules += [f"permit tcp host {host} eq 53 {dest} established"]
                 if not ipv6:
                     rules += [f"permit udp host {host} eq bootps {dest} eq bootps", f"permit udp host {host} eq bootps {dest} eq bootpc"]
+                else:
+                    rules += [f"permit udp host {host} eq 547 {dest} eq 547", f"permit udp host {host} eq 547 {dest} eq 546"]
         else:
             vlans = {'iot': list(range(40, 46)), 'voice': [80], 'finance': [10], 'wireless': [70], 'application': [10, 20, 30, 60]}[key]
             for other in model['sites'].values():
@@ -192,7 +196,8 @@ def layer2(profile: dict, site: dict, hostname: str, model: dict | None = None) 
                   "ipv6 nd raguard policy M3-RA-ROUTER", " device-role router", "exit",
                   "ipv6 dhcp guard policy M3-DHCP6-CLIENT", " device-role client", "exit",
                   "ipv6 dhcp guard policy M3-DHCP6-SERVER", " device-role server", "exit"]
-    for port in profile['trusted']:
+    # Trust cả cổng thành viên LACP để khớp với Port-channel (tránh lệch trust giữa member và Po).
+    for port in profile['trusted'] + profile.get('trusted_members', []):
         lines += [f"interface {port}", " ip dhcp snooping trust", " ip arp inspection trust"]
         if fhs:
             lines += [" ipv6 nd raguard attach-policy M3-RA-ROUTER", " ipv6 dhcp guard attach-policy M3-DHCP6-SERVER"]
@@ -441,7 +446,7 @@ def main() -> int:
         if args.check:
             if not path.exists() or path.read_text(encoding='utf-8') != content:
                 stale.append(path.name)
-        else:
+        elif not path.exists() or path.read_text(encoding='utf-8') != content:
             path.write_text(content, encoding='utf-8', newline='\n')
     print('Stale overlays: ' + ', '.join(stale) if stale else f'{len(devices)} overlays consistent')
     return int(bool(stale))
