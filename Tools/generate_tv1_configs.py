@@ -48,13 +48,13 @@ def gi(short):
 # --------------------------------------------------------------------------------------
 DEVICES = {
     "HCMC-CORE-SW01": dict(site="HCMC", kind="core", prio=110, root_prio=4096,
-                           routed=["Gi0/0", "Gi0/1"], po=["Gi0/2", "Gi0/3"], peer="HCMC-CORE-SW02",
+                           routed=["Gi0/0", "Gi0/1"], xroute=["Gi1/3"], po=["Gi0/2", "Gi0/3"], peer="HCMC-CORE-SW02",
                            trunks=[("Gi1/0", "HCMC-ACC-SW01 Gi0/0"), ("Gi1/1", "HCMC-ACC-SW02 Gi0/0")],
-                           access=[], unused=["Gi1/2", "Gi1/3"], loop4="10.1.255.11"),
+                           access=[], unused=["Gi1/2"], loop4="10.1.255.11"),
     "HCMC-CORE-SW02": dict(site="HCMC", kind="core", prio=100, root_prio=8192,
-                           routed=["Gi0/0", "Gi0/1"], po=["Gi0/2", "Gi0/3"], peer="HCMC-CORE-SW01",
+                           routed=["Gi0/0", "Gi0/1"], xroute=["Gi1/3"], po=["Gi0/2", "Gi0/3"], peer="HCMC-CORE-SW01",
                            trunks=[("Gi1/0", "HCMC-ACC-SW01 Gi0/1"), ("Gi1/1", "HCMC-ACC-SW02 Gi0/1")],
-                           access=[], unused=["Gi1/2", "Gi1/3"], loop4="10.1.255.12"),
+                           access=[], unused=["Gi1/2"], loop4="10.1.255.12"),
     "HCMC-ACC-SW01": dict(site="HCMC", kind="access",
                           trunks=[("Gi0/0", "HCMC-CORE-SW01 Gi1/0"), ("Gi0/1", "HCMC-CORE-SW02 Gi1/0")],
                           access=[("Gi0/2", 90, "HCMC-SRV01 eth0 (DHCP/DNS server)"),
@@ -68,13 +68,13 @@ DEVICES = {
                                   ("Gi1/1", 80, "PC-HQ-V80 eth0")],
                           unused=["Gi1/2", "Gi1/3"]),
     "HANOI-RND-SW01": dict(site="HANOI", kind="core", prio=110, root_prio=4096,
-                           routed=["Gi0/0"], po=["Gi0/1", "Gi0/2"], peer="HANOI-RND-SW02", trunks=[],
+                           routed=["Gi0/0"], xroute=["Gi1/3"], po=["Gi0/1", "Gi0/2"], peer="HANOI-RND-SW02", trunks=[],
                            access=[("Gi0/3", 20, "PC-HAN-V20 eth0")],
-                           unused=["Gi1/0", "Gi1/1", "Gi1/2", "Gi1/3"], loop4="10.2.255.11"),
+                           unused=["Gi1/0", "Gi1/1", "Gi1/2"], loop4="10.2.255.11"),
     "HANOI-RND-SW02": dict(site="HANOI", kind="core", prio=100, root_prio=8192,
-                           routed=["Gi0/0"], po=["Gi0/1", "Gi0/2"], peer="HANOI-RND-SW01", trunks=[],
+                           routed=["Gi0/0"], xroute=["Gi1/3"], po=["Gi0/1", "Gi0/2"], peer="HANOI-RND-SW01", trunks=[],
                            access=[("Gi0/3", 60, "PC-HAN-V60 eth0")],
-                           unused=["Gi1/0", "Gi1/1", "Gi1/2", "Gi1/3"], loop4="10.2.255.12"),
+                           unused=["Gi1/0", "Gi1/1", "Gi1/2"], loop4="10.2.255.12"),
     "DANANG-LOG-SW01": dict(site="DANANG", kind="l3sw_single", root_prio=4096,
                             routed=["Gi0/0"], po=[], trunks=[],
                             access=[("Gi0/1", 30, "PC-DAD-V30 eth0"), ("Gi0/2", 40, "PC-DAD-V40 eth0"),
@@ -82,6 +82,8 @@ DEVICES = {
                             unused=["Gi1/0", "Gi1/1", "Gi1/2", "Gi1/3"], loop4="10.3.255.11"),
 }
 # Thứ tự phân phối: SVI primary = .2, secondary = .3 (HCMC/HANOI); Da Nang = .1 (không HSRP)
+# xroute: link routed core-core (Gi1/3 <-> Gi1/3, IP_Schema H6/N3). vIOS-L2 không chạy BFD trên SVI (Vlan900),
+# nên thêm link routed có BFD, OSPF cost 50 để ưu tiên hơn Vlan900 (giữ Vlan900 làm dự phòng). Không track cổng này cho HSRP.
 
 
 # --------------------------------------------------------------------------------------
@@ -293,6 +295,14 @@ def l3_base(sch, host, d):
         if v6:
             out.append(f" ipv6 address {v6}")
         out.append(" no shutdown")
+    for p in d.get("xroute", []):
+        v4, v6, other, lid = link_side(sch, host, p)
+        ip, mask = v4_addr(v4)
+        out += [f"interface {gi(p)}", f" description {lid} ROUTED transit to {other} (BFD)", " no switchport",
+                f" ip address {ip} {mask}"]
+        if v6:
+            out.append(f" ipv6 address {v6}")
+        out.append(" no shutdown")
     if d["kind"] == "core":
         x4, xpeer = x_link(sch, host)
         ip, mask = v4_addr(x4)
@@ -391,6 +401,9 @@ def ports_table(sch, host, d):
     for p in d.get("routed", []):
         v4, v6, other, lid = link_side(sch, host, p)
         rows.append((p, other, f"routed /30 ({lid})", v4))
+    for p in d.get("xroute", []):
+        v4, v6, other, lid = link_side(sch, host, p)
+        rows.append((p, other, f"routed /30 core-core ({lid}, BFD)", v4))
     for i, p in enumerate(d.get("po", [])):
         rows.append((p, f"{d['peer']} {DEVICES[d['peer']]['po'][i]}", "Po1 member (LACP active)", "-"))
     for p, peer in d.get("trunks", []):

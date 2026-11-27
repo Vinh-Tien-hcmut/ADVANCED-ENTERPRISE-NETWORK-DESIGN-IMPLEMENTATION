@@ -1,0 +1,34 @@
+! TV3 qua CONSOLE cho HCMC-ACC-SW02 (thay deploy_config). Dan tung DOAN, cho hien dau nhac roi moi dan doan sau.
+! Dan lai nhieu lan van an toan.
+
+! ===== DOAN 1 =====
+configure terminal
+login block-for 120 attempts 5 within 60
+login on-failure log
+radius server TVI-RADIUS-1
+ address ipv4 10.1.160.10 auth-port 1812 acct-port 1813
+exit
+aaa group server radius TVI-RADIUS
+ server name TVI-RADIUS-1
+ ip radius source-interface Vlan99
+exit
+aaa authentication login default group TVI-RADIUS local
+aaa authentication login CONSOLE local
+aaa authorization exec default group TVI-RADIUS local
+aaa accounting exec default start-stop group TVI-RADIUS
+ntp authenticate
+ntp trusted-key 1
+ntp server 10.1.160.10 key 1
+line console 0
+ login authentication CONSOLE
+exit
+end
+
+! ===== GO TAY (khong chup man hinh) - thay <...> bang key da dat tren SRV01 =====
+! configure terminal
+! radius server TVI-RADIUS-1
+!  key <RADIUS_KEY>
+! exit
+! ntp authentication-key 1 md5 <NTP_KEY>
+! end
+! write memory

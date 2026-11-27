@@ -200,7 +200,7 @@ def main():
             if f"ipv6 address {sch['devices'][host]['loop6']}" not in lo:
                 err(host, "Loopback0 IPv6 sai")
             all_ips.setdefault(sch["devices"][host]["loop4"], []).append(f"{host}:Lo0")
-            for p in d["routed"]:
+            for p in d["routed"] + d.get("xroute", []):
                 v4, v6, other, lid = G.link_side(sch, host, p)
                 ch = B.get("interface " + G.gi(p), [])
                 ip, mask = G.v4_addr(v4)

@@ -6,7 +6,7 @@
 
 | Nhóm | Đúng kỳ vọng | Tổng |
 |---|---|---|
-| Link /30 | 34 | 34 |
+| Link /30 | 38 | 38 |
 | OSPF HCMC | 12 | 12 |
 | OSPF HANOI | 6 | 6 |
 | OSPF DANANG | 2 | 2 |
@@ -43,13 +43,17 @@
 | Link /30 | DANANG-LOG-RTR01 GigabitEthernet0/1 -> ISPB-RTR01 198.51.100.9 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW01 GigabitEthernet0/0 -> HCMC-EDGE-RTR01 10.1.254.1 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW01 GigabitEthernet0/1 -> HCMC-EDGE-RTR02 10.1.254.9 | OK | ✅ OK |
+| Link /30 | HCMC-CORE-SW01 GigabitEthernet1/3 -> HCMC-CORE-SW02 10.1.254.26 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW01 Vlan900 -> HCMC-CORE-SW02 10.1.254.22 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW02 GigabitEthernet0/0 -> HCMC-EDGE-RTR01 10.1.254.5 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW02 GigabitEthernet0/1 -> HCMC-EDGE-RTR02 10.1.254.13 | OK | ✅ OK |
+| Link /30 | HCMC-CORE-SW02 GigabitEthernet1/3 -> HCMC-CORE-SW01 10.1.254.25 | OK | ✅ OK |
 | Link /30 | HCMC-CORE-SW02 Vlan900 -> HCMC-CORE-SW01 10.1.254.21 | OK | ✅ OK |
 | Link /30 | HANOI-RND-SW01 GigabitEthernet0/0 -> HANOI-RND-RTR01 10.2.254.1 | OK | ✅ OK |
+| Link /30 | HANOI-RND-SW01 GigabitEthernet1/3 -> HANOI-RND-SW02 10.2.254.14 | OK | ✅ OK |
 | Link /30 | HANOI-RND-SW01 Vlan900 -> HANOI-RND-SW02 10.2.254.10 | OK | ✅ OK |
 | Link /30 | HANOI-RND-SW02 GigabitEthernet0/0 -> HANOI-RND-RTR01 10.2.254.5 | OK | ✅ OK |
+| Link /30 | HANOI-RND-SW02 GigabitEthernet1/3 -> HANOI-RND-SW01 10.2.254.13 | OK | ✅ OK |
 | Link /30 | HANOI-RND-SW02 Vlan900 -> HANOI-RND-SW01 10.2.254.9 | OK | ✅ OK |
 | Link /30 | DANANG-LOG-SW01 GigabitEthernet0/0 -> DANANG-LOG-RTR01 10.3.254.1 | OK | ✅ OK |
 | Link /30 | ISPA-RTR01 GigabitEthernet0/0 -> HCMC-EDGE-RTR01 203.0.113.2 | BLOCK | ✅ BLOCK HCMC-EDGE-RTR01 GigabitEthernet0/0: ZBF drop (M3-OUTSIDE-SELF/class-default) |

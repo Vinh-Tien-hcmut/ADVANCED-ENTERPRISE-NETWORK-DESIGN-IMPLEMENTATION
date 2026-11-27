@@ -80,11 +80,6 @@ interface GigabitEthernet1/2
  switchport mode access
  switchport access vlan 999
  shutdown
-interface GigabitEthernet1/3
- description UNUSED - blackhole VLAN 999
- switchport mode access
- switchport access vlan 999
- shutdown
 ip routing
 ipv6 unicast-routing
 interface Loopback0
@@ -102,6 +97,11 @@ interface GigabitEthernet0/1
  no switchport
  ip address 10.1.254.10 255.255.255.252
  ipv6 address 2001:db8:1:fe::5/127
+ no shutdown
+interface GigabitEthernet1/3
+ description H6 ROUTED transit to HCMC-CORE-SW02 Gi1/3 (BFD)
+ no switchport
+ ip address 10.1.254.25 255.255.255.252
  no shutdown
 interface Vlan900
  description CORE_TRANSIT L3 to HCMC-CORE-SW02 over Po1
@@ -305,6 +305,7 @@ router ospf 1
  passive-interface default
  no passive-interface GigabitEthernet0/0
  no passive-interface GigabitEthernet0/1
+ no passive-interface GigabitEthernet1/3
  no passive-interface Vlan900
  bfd all-interfaces
  network 10.1.0.0 0.0.255.255 area 0
@@ -314,6 +315,7 @@ ipv6 router ospf 1
  bfd all-interfaces
  no passive-interface GigabitEthernet0/0
  no passive-interface GigabitEthernet0/1
+ no passive-interface GigabitEthernet1/3
  no passive-interface Vlan900
 interface Loopback0
  ipv6 ospf 1 area 0
@@ -327,9 +329,15 @@ interface GigabitEthernet0/1
  bfd interval 300 min_rx 300 multiplier 3
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point
+interface GigabitEthernet1/3
+ ip ospf network point-to-point
+ ip ospf cost 50
+ bfd interval 300 min_rx 300 multiplier 3
+ ipv6 enable
+ ipv6 ospf 1 area 0
+ ipv6 ospf network point-to-point
 interface Vlan900
  ip ospf network point-to-point
- bfd interval 300 min_rx 300 multiplier 3
  ipv6 enable
  ipv6 ospf 1 area 0
  ipv6 ospf network point-to-point

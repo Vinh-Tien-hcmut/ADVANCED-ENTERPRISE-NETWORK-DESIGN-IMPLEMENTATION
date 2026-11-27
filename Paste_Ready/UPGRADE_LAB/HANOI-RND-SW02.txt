@@ -1,0 +1,77 @@
+! UPGRADE_LAB HANOI-RND-SW02: nang cau hinh lab 18/11 len main (TV1/TV2). Sinh boi Tools/build_lab_upgrade_delta.py
+! Dan qua CONSOLE, tung doan ~20 dong. Kiem tra khong co '% Invalid' roi moi write memory.
+! Lab 26/11: BFD tren vIOS-L2 de 999 ms (300 ms gay CPU hog khi host qua tai, xem FIX_NOTES).
+configure terminal
+! ===== DOAN 1 =====
+track 21 interface GigabitEthernet0/0 line-protocol
+track 20 list boolean or
+ object 21
+ delay down 3 up 30
+exit
+ip dhcp relay information trust-all
+ip dhcp snooping information option allow-untrusted
+interface Vlan10
+ standby 10 track 20 decrement 20
+ standby 1010 track 20 decrement 20
+exit
+interface Vlan20
+ standby 20 track 20 decrement 20
+ standby 1020 track 20 decrement 20
+exit
+interface Vlan30
+ standby 30 track 20 decrement 20
+ standby 1030 track 20 decrement 20
+exit
+interface Vlan40
+ standby 40 track 20 decrement 20
+ standby 1040 track 20 decrement 20
+exit
+! ===== DOAN 2 =====
+interface Vlan50
+ standby 50 track 20 decrement 20
+ standby 1050 track 20 decrement 20
+exit
+interface Vlan60
+ standby 60 track 20 decrement 20
+ standby 1060 track 20 decrement 20
+exit
+interface Vlan70
+ standby 70 track 20 decrement 20
+ standby 1070 track 20 decrement 20
+exit
+interface Vlan80
+ standby 80 track 20 decrement 20
+ standby 1080 track 20 decrement 20
+exit
+interface Vlan90
+ standby 90 track 20 decrement 20
+ standby 1090 track 20 decrement 20
+exit
+! ===== DOAN 3 =====
+interface Vlan99
+ standby 99 track 20 decrement 20
+ standby 1099 track 20 decrement 20
+exit
+router ospf 1
+ bfd all-interfaces
+exit
+interface GigabitEthernet0/0
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ bfd interval 999 min_rx 999 multiplier 3
+exit
+interface Vlan900
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+exit
+! --- TV3: trust DHCP snooping/DAI tren cong thanh vien LACP (Po1) ---
+interface GigabitEthernet0/1
+ ip dhcp snooping trust
+ ip arp inspection trust
+exit
+! ===== DOAN 4 =====
+interface GigabitEthernet0/2
+ ip dhcp snooping trust
+ ip arp inspection trust
+exit
+end

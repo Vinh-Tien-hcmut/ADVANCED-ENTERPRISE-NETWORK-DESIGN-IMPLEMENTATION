@@ -33,6 +33,14 @@
 | 28 | Track 20 (#25) gần như không bao giờ Down: core vẫn học default qua OSPF trên Vlan900 từ switch kia | `generate_tv1_configs.py`: `track 21/22 interface <cổng routed> line-protocol` + `track 20 list boolean or` (Down khi mất HẾT cổng lên router biên) |
 | 29 | ISPA/ISPB không có BFD nên phiên `fall-over bfd` của router TVI không lên | `build_fix_configs.py`: `bfd interval 300 min_rx 300 multiplier 3` trên cổng tới khách hàng + `neighbor <ip> fall-over bfd` |
 | 30 | T5 làm vòng lặp HN<->DN khi HQ chỉ còn RTR02 | `tv2_routing_generator.py`: route-map `RM_T5_IN` chỉ nhận prefix site đầu kia, LP 250. Mô phỏng 218/218 |
+| 31 | vIOS-L2 không có lệnh `bfd` trên SVI (`% Invalid input` trên Vlan900, lab 26/11): đường core-core chỉ có OSPF timer mặc định | Thêm link routed core-core Gi1/3 <-> Gi1/3 (IP_Schema H6 `10.1.254.24/30`, N3 `10.2.254.12/30`): `generate_tv1_configs.py` (`xroute`), `build_fix_configs.py` (OSPF p2p, `ip ospf cost 50`, BFD; Vlan900 bỏ BFD, giữ làm dự phòng), `security_model.yaml` bỏ Gi1/3 khỏi `unused` (overlay cũ sẽ shutdown cổng này). Mô phỏng 222/222 |
+| 32 | Lab 26/11: Po1 chỉ còn Gi0/2 lên `(P)`, Gi0/3 một chiều -> loop L2 và hai core cùng HSRP Active khi CPU host quá tải | Khi chạy lab: `shutdown` Gi0/3 trên 2 core HCMC và Gi0/1 (uplink sang SW02) trên 2 ACC; `no logging console` trên core. Không lưu vào thiết kế |
+| 33 | EVE CE 4 vCPU: vIOS-L2 báo `CPU hog` ở STP/BFD, lỡ BPDU | Lab: BFD switch `999 ms x 3` (tối đa 999, `1000` báo invalid). Thiết kế giữ 300 ms x 3 |
+| 34 | `deploy_config.py` cắt khối bắt đầu bằng `exit` -> netmiko rời config mode rồi đăng xuất (`Socket is closed` ở EDGE-RTR01/02) | `chunks()` không mở khối bằng `exit`/`end`; ghi `REJECTED <lệnh> -> %...` và dừng trừ khi `--continue-on-error`. Test trong `test_tv3_upgrades.py` |
+| 35 | Dán file nâng cấp: vIOS-L2 không có `ipv6 access-list resequence`; `no timers bgp` trần báo `% Incomplete command` | Bỏ dòng resequence khỏi bản console switch; `Tools/build_lab_upgrade_delta.py` sinh `timers bgp 60 180` |
+| 36 | Dán console rớt đoạn: HANOI-RND-SW01 Gi0/0 còn `hello 1/dead 3` (router 10/40, không thành neighbor); Hà Nội thiếu dòng BFD/IKE trong `M3-WAN-SELF` | Dán lại đúng đoạn; kiểm `show ip ospf interface` (Hello/Dead) và `show bfd neighbors` sau mỗi lần dán |
+| 37 | Switch chi nhánh chưa có khóa RSA nên SSH từ AUTO01 bị `Connection refused`; NTP `insane` vì đồng hồ vIOS lệch ~4 phút | `crypto key generate rsa general-keys modulus 2048`; `clock set` theo `date -u` của SRV01 rồi chờ đồng bộ |
+| 38 | Task 19: running-config thật chưa có trong repo | `auto_provision.py --mode backup` (AUTO01) -> `Tools/import_running_configs.py` che bí mật -> `Configurations/Running_Configs_2026-11-27/`. Khi xuất phát hiện HANOI-RND-RTR01 chưa có TV3 và HCMC-ACC-SW02 thiếu khóa RADIUS/NTP: đã bổ sung và xuất lại. `secret_scan.py` bỏ qua `backups/`, `logs/` (gitignore) và chấp nhận `secret 5 <REDACTED>` |
 
 ## Trình tự nạp lab (mỗi router)
 1. Console: tắt bộ gõ tiếng Việt, trả lời `no` ở System Configuration Dialog, `enable`, `configure terminal`.
@@ -68,4 +76,4 @@ Kiểm tra offline (mô phỏng, không thay lab): `python Tools/offline_ping_si
 - Chưa chạy được trên IOS thật: cú pháp như `ipv6 tcp adjust-mss`, `default-information originate` cần thử trên vIOS và sửa nếu IOS báo lỗi.
 - T5 (Hanoi-Da Nang, optional) và IPv6 trên link WAN/ISP không được cấu hình (thiết kế đóng IPv6 ra Internet).
 - Overlay bảo mật mới có IPv6 RA Guard/DHCPv6 Guard: vIOS-L2 15.2(4.0.55)E báo lỗi các dòng này. Dùng `deploy_config.py --continue-on-error` hoặc đặt `features.ipv6_fhs: false`. Các nâng cấp 20/11 chưa được nạp lên EVE-NG.
-- Sau khi lab chạy, ghi đè các `.cfg` bằng `show running-config` đã bỏ bí mật.
+- Running-config thật (27/11) nằm ở `Configurations/Running_Configs_2026-11-27/` (đã che bí mật); `*_Startup_Configs` vẫn là đầu ra generator để CI so sánh.

@@ -1,0 +1,14 @@
+! UPGRADE_LAB DANANG-LOG-SW01: nang cau hinh lab 18/11 len main (TV1/TV2). Sinh boi Tools/build_lab_upgrade_delta.py
+! Dan qua CONSOLE, tung doan ~20 dong. Kiem tra khong co '% Invalid' roi moi write memory.
+! Lab 26/11: BFD tren vIOS-L2 de 999 ms (300 ms gay CPU hog khi host qua tai, xem FIX_NOTES).
+configure terminal
+! ===== DOAN 1 =====
+router ospf 1
+ bfd all-interfaces
+exit
+interface GigabitEthernet0/0
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ bfd interval 999 min_rx 999 multiplier 3
+exit
+end

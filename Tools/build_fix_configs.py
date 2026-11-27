@@ -41,6 +41,7 @@ LF = "\n"
 # Đặt False (hoặc chạy với --no-switch-bfd) nếu vIOS-L2 không hỗ trợ BFD: khi đó chỉ còn timer mặc định.
 SWITCH_BFD = True
 BFD_LINE = " bfd interval 300 min_rx 300 multiplier 3"   # trùng BFD_TX_MS/RX_MS/MULTIPLIER trong tv2_routing_generator.py
+TRANSIT_COST = 50   # link routed core-core Gi1/3 (IP_Schema H6/N3); Vlan900 giữ cost mặc định 100 -> dự phòng
 
 
 def read(path: Path) -> str:
@@ -129,7 +130,7 @@ def switch_ospf(text: str) -> str:
         m = re.match(r"^interface (\S+)", line)
         if m:
             cur = m.group(1)
-            ifaces[cur] = {"routed": False, "v6": False, "v4": False}
+            ifaces[cur] = {"routed": False, "v6": False, "v4": False, "transit": False}
         elif cur and line.startswith(" "):
             if line.strip() == "no switchport":
                 ifaces[cur]["routed"] = True
@@ -137,6 +138,8 @@ def switch_ospf(text: str) -> str:
                 ifaces[cur]["v6"] = True
             if line.startswith(" ip address "):
                 ifaces[cur]["v4"] = True
+            if line.startswith(" description ") and "ROUTED transit" in line:
+                ifaces[cur]["transit"] = True
         elif line and not line.startswith("!"):
             cur = None
     p2p = [n for n, d in ifaces.items() if d["routed"] and d["v4"]] + (["Vlan900"] if "Vlan900" in ifaces else [])
@@ -154,9 +157,12 @@ def switch_ospf(text: str) -> str:
     for n in p2p:
         # timer OSPF để mặc định (không còn hello 1 / dead 3): tránh flap trên EVE CE, BFD lo phát hiện lỗi nhanh
         out += [f"interface {n}", " ip ospf network point-to-point"]
-        if SWITCH_BFD:
+        if ifaces[n]["transit"]:
+            out += [f" ip ospf cost {TRANSIT_COST}"]  # ưu tiên link routed core-core (có BFD) hơn Vlan900
+        # vIOS-L2 không có lệnh bfd trên SVI (lab 26/11, % Invalid input): BFD chỉ trên cổng routed.
+        if SWITCH_BFD and not n.startswith("Vlan"):
             out += [BFD_LINE]
-        if n == "Vlan900":
+        if not ifaces[n]["v6"]:
             out += [" ipv6 enable"]
         out += [" ipv6 ospf 1 area 0", " ipv6 ospf network point-to-point"]
     for n in svis:

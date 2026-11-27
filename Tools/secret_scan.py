@@ -12,10 +12,10 @@ SUFFIXES = {".cfg", ".txt", ".yaml", ".yml", ".py", ".md", ".sh", ".conf"}
 SKIP = {"secret_scan.py", "AU-05_repo_secret-scan.txt"}
 # Lệnh IOS/Linux mang bí mật theo sau là một giá trị thật (không phải <PLACEHOLDER>, biến hay mô tả).
 RULES = [
-    re.compile(r"(?i)^\s*username \S+ (privilege \d+ )?(secret|password) (\d )?(?!<)\S+"),
-    re.compile(r"(?i)^\s*enable (secret|password) (\d )?(?!<)\S+"),
+    re.compile(r"(?i)^\s*username \S+ (privilege \d+ )?(secret|password) (?!(\d+ )?<)(\d+ )?\S+"),
+    re.compile(r"(?i)^\s*enable (secret|password) (?!(\d+ )?<)(\d+ )?\S+"),
     re.compile(r"(?i)^\s*crypto isakmp key (?!<)\S+ address"),
-    re.compile(r"(?i)^\s*(ntp authentication-key \d+ md5|key-string|snmp-server community) (?!<)\S+"),
+    re.compile(r"(?i)^\s*(ntp authentication-key \d+ md5|key-string|snmp-server community) (?!(\d+ )?<)\S+"),
     re.compile(r"(?i)^\s*(key|secret)\b\s*=?\s*(?!<|\$)\S{6,}\s*$"),
     re.compile(r"(?i)\b(TVI_SSH_PASS|TVI_SSH_ENABLE)=(?!\$|<|\s|\")\S+"),
 ]
@@ -26,7 +26,8 @@ def scan(root: Path = ROOT) -> list[str]:
     hits = []
     for folder in SCAN:
         for path in (root / folder).rglob("*"):
-            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP or "raw" in path.parts:
+            # backups/ và logs/ của Automation nằm trong .gitignore (bản sao thật trên máy, không lên repo).
+            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP                     or {"raw", "backups", "logs"} & set(path.parts):
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
                 if line.lstrip().startswith(("!", "#")):

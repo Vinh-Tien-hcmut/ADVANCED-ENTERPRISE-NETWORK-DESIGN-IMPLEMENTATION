@@ -538,7 +538,25 @@
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;" value="Legend: black = routed /30 (OSPF p2p), blue = 802.1Q trunk / LACP Po1, orange = ISP link (eBGP), grey = access port. Hostnames SITE-FUNCTION-TYPE##; interfaces and addresses must match IP_Schema.xlsx. Replace/extend this starter diagram with your own final topology." vertex="1">
+        <mxCell id="e15b" edge="1" parent="1" source="HCMC-CORE-SW01" style="endArrow=none;html=1;rounded=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;" target="HCMC-CORE-SW02" value="H6 routed 10.1.254.24/30&lt;br&gt;OSPF p2p cost 50 + BFD">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="585" y="225" /><mxPoint x="585" y="475" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e15bl0" connectable="0" parent="e15b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="Gi1/3 .25" vertex="1">
+          <mxGeometry relative="1" x="-0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e15bl1" connectable="0" parent="e15b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="Gi1/3 .26" vertex="1">
+          <mxGeometry relative="1" x="0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e16b" edge="1" parent="1" source="HANOI-RND-SW01" style="endArrow=none;html=1;rounded=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;" target="HANOI-RND-SW02" value="N3 routed 10.2.254.12/30&lt;br&gt;OSPF p2p cost 50 + BFD">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1965" y="90" /><mxPoint x="1965" y="215" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e16bl0" connectable="0" parent="e16b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="Gi1/3 .13" vertex="1">
+          <mxGeometry relative="1" x="-0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e16bl1" connectable="0" parent="e16b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="Gi1/3 .14" vertex="1">
+          <mxGeometry relative="1" x="0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;" value="Legend: black = routed /30 (OSPF p2p), dashed black = routed core-core transit (Gi1/3, BFD, preferred over VLAN 900), blue = 802.1Q trunk / LACP Po1, orange = ISP link (eBGP), grey = access port. Hostnames SITE-FUNCTION-TYPE##; interfaces and addresses must match IP_Schema.xlsx. Replace/extend this starter diagram with your own final topology." vertex="1">
           <mxGeometry height="40" width="1200" x="40" y="705" as="geometry" />
         </mxCell>
       </root>

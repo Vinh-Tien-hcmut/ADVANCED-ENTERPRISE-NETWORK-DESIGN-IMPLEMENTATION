@@ -1,0 +1,88 @@
+! UPGRADE_LAB HCMC-EDGE-RTR01: nang cau hinh lab 18/11 len main (TV1/TV2). Sinh boi Tools/build_lab_upgrade_delta.py
+! Dan qua CONSOLE, tung doan ~20 dong. Kiem tra khong co '% Invalid' roi moi write memory.
+configure terminal
+! ===== DOAN 1 =====
+interface GigabitEthernet0/1
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface GigabitEthernet0/2
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface GigabitEthernet0/3
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Gi0/0
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+ip sla 101
+ icmp-echo 203.0.113.1 source-interface Gi0/0
+ threshold 500
+ timeout 1000
+ frequency 2
+exit
+ip sla schedule 101 life forever start-time now
+track 101 ip sla 101 reachability
+ delay down 2 up 4
+exit
+! ===== DOAN 2 =====
+ip route 0.0.0.0 0.0.0.0 Gi0/0 203.0.113.1 250 track 101
+ip prefix-list BOGON_V4 seq 5 deny 0.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 10 deny 10.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 15 deny 127.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 20 deny 169.254.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 25 deny 172.16.0.0/12 le 32
+ip prefix-list BOGON_V4 seq 30 deny 192.168.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 35 deny 224.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 40 deny 240.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 100 permit 0.0.0.0/0 le 32
+crypto isakmp keepalive 10 3 periodic
+interface Tunnel1
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Tunnel2
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+router ospf 1
+ bfd all-interfaces
+exit
+! ===== DOAN 3 =====
+interface Gi0/1
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ no ipv6 ospf hello-interval
+ no ipv6 ospf dead-interval
+exit
+interface Gi0/2
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ no ipv6 ospf hello-interval
+ no ipv6 ospf dead-interval
+exit
+interface Gi0/3
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ no ipv6 ospf hello-interval
+ no ipv6 ospf dead-interval
+exit
+router bgp 65001
+ timers bgp 60 180
+ neighbor 203.0.113.1 fall-over bfd
+ neighbor 10.0.1.2 description HANOI-RND-RTR01 T1 v4
+ neighbor 10.0.1.2 fall-over bfd
+ neighbor 2001:db8:0:1::1 description HANOI-RND-RTR01 T1 v6
+ neighbor 10.0.1.6 description DANANG-LOG-RTR01 T2 v4
+ neighbor 10.0.1.6 fall-over bfd
+ neighbor 2001:db8:0:1::3 description DANANG-LOG-RTR01 T2 v6
+ neighbor 10.1.255.2 fall-over bfd
+ address-family ipv4
+  neighbor 203.0.113.1 prefix-list BOGON_V4 in
+  neighbor 203.0.113.1 maximum-prefix 16 80
+  neighbor 10.0.1.2 maximum-prefix 64 80
+  neighbor 10.0.1.6 maximum-prefix 64 80
+ exit-address-family
+ address-family ipv6
+  neighbor 2001:db8:0:1::1 maximum-prefix 64 80
+  neighbor 2001:db8:0:1::3 maximum-prefix 64 80
+ exit-address-family
+exit
+end

@@ -1,0 +1,57 @@
+! TV3 qua CONSOLE cho HCMC-CORE-SW01 (thay deploy_config). Dan tung DOAN, cho hien dau nhac roi moi dan doan sau.
+! Dan lai nhieu lan van an toan.
+
+! ===== DOAN 1 =====
+configure terminal
+login block-for 120 attempts 5 within 60
+login on-failure log
+radius server TVI-RADIUS-1
+ address ipv4 10.1.160.10 auth-port 1812 acct-port 1813
+exit
+aaa group server radius TVI-RADIUS
+ server name TVI-RADIUS-1
+ ip radius source-interface Loopback0
+exit
+aaa authentication login default group TVI-RADIUS local
+aaa authentication login CONSOLE local
+aaa authorization exec default group TVI-RADIUS local
+aaa accounting exec default start-stop group TVI-RADIUS
+ntp authenticate
+ntp trusted-key 1
+ntp server 10.1.160.10 key 1
+line console 0
+ login authentication CONSOLE
+exit
+end
+
+! ===== DOAN 2 =====
+configure terminal
+ip access-list resequence M3-V90-4 10 10
+ip access-list extended M3-V90-4
+ 61 permit udp host 10.1.160.10 eq 1812 10.1.0.0 0.0.255.255
+ 62 permit udp host 10.1.160.10 eq 1813 10.1.0.0 0.0.255.255
+ 121 permit udp host 10.1.160.10 eq 1812 10.2.0.0 0.0.255.255
+ 122 permit udp host 10.1.160.10 eq 1813 10.2.0.0 0.0.255.255
+ 181 permit udp host 10.1.160.10 eq 1812 10.3.0.0 0.0.255.255
+ 182 permit udp host 10.1.160.10 eq 1813 10.3.0.0 0.0.255.255
+exit
+ip access-list resequence M3-V99-4 10 10
+ip access-list extended M3-V99-4
+ 61 permit udp 10.1.252.0 0.0.0.127 host 10.1.160.10 eq 1812
+ 62 permit udp 10.1.252.0 0.0.0.127 host 10.1.160.10 eq 1813
+exit
+ipv6 access-list resequence M3-V99-6 10 10
+ipv6 access-list M3-V99-6
+ sequence 101 permit udp 2001:db8:1:99::/64 host 2001:db8:1:90::10 eq 1812
+ sequence 102 permit udp 2001:db8:1:99::/64 host 2001:db8:1:90::10 eq 1813
+exit
+end
+
+! ===== GO TAY (khong chup man hinh) - thay <...> bang key da dat tren SRV01 =====
+! configure terminal
+! radius server TVI-RADIUS-1
+!  key <RADIUS_KEY>
+! exit
+! ntp authentication-key 1 md5 <NTP_KEY>
+! end
+! write memory
