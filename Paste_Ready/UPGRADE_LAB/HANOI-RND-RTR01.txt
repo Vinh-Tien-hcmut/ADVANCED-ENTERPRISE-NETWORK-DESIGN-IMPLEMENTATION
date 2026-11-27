@@ -1,0 +1,136 @@
+! UPGRADE_LAB HANOI-RND-RTR01: nang cau hinh lab 18/11 len main (TV1/TV2). Sinh boi Tools/build_lab_upgrade_delta.py
+! Dan qua CONSOLE, tung doan ~20 dong. Kiem tra khong co '% Invalid' roi moi write memory.
+! NHAP TAY PSK KHI NAP LAB: crypto isakmp key <PSK_CHUNG_CUA_LAB> address 203.0.113.10
+configure terminal
+! ===== DOAN 1 =====
+interface GigabitEthernet0/2
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface GigabitEthernet0/3
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Gi0/0
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Gi0/1
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+ip sla 201
+ icmp-echo 203.0.113.5 source-interface Gi0/0
+ threshold 500
+ timeout 1000
+ frequency 2
+exit
+ip sla schedule 201 life forever start-time now
+track 201 ip sla 201 reachability
+ delay down 2 up 4
+exit
+! ===== DOAN 2 =====
+ip route 0.0.0.0 0.0.0.0 Gi0/0 203.0.113.5 250 track 201
+ip sla 202
+ icmp-echo 198.51.100.5 source-interface Gi0/1
+ threshold 500
+ timeout 1000
+ frequency 2
+exit
+ip sla schedule 202 life forever start-time now
+track 202 ip sla 202 reachability
+ delay down 2 up 4
+exit
+ip route 0.0.0.0 0.0.0.0 Gi0/1 198.51.100.5 252 track 202
+ip prefix-list BOGON_V4 seq 5 deny 0.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 10 deny 10.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 15 deny 127.0.0.0/8 le 32
+ip prefix-list BOGON_V4 seq 20 deny 169.254.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 25 deny 172.16.0.0/12 le 32
+ip prefix-list BOGON_V4 seq 30 deny 192.168.0.0/16 le 32
+ip prefix-list BOGON_V4 seq 35 deny 224.0.0.0/4 le 32
+ip prefix-list BOGON_V4 seq 40 deny 240.0.0.0/4 le 32
+! ===== DOAN 3 =====
+ip prefix-list BOGON_V4 seq 100 permit 0.0.0.0/0 le 32
+ip prefix-list SITE3_ONLY seq 5 permit 10.3.0.0/16
+ipv6 prefix-list SITE3_ONLY_V6 seq 5 permit 2001:db8:3::/48
+route-map RM_T5_IN permit 10
+ match ip address prefix-list SITE3_ONLY
+ set local-preference 250
+exit
+route-map RM_T5_IN_V6 permit 10
+ match ipv6 address prefix-list SITE3_ONLY_V6
+ set local-preference 250
+exit
+crypto isakmp keepalive 10 3 periodic
+interface Tunnel1
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Tunnel2
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface Tunnel3
+ description T5 GRE/IPsec to DANANG-LOG-RTR01
+ ip address 10.0.1.17 255.255.255.252
+ ipv6 address 2001:db8:0:1::8/127
+ tunnel source Gi0/0
+ tunnel destination 203.0.113.10
+ tunnel protection ipsec profile IPSEC_PROF
+ ip mtu 1400
+ ip tcp adjust-mss 1360
+ ipv6 mtu 1400
+ ipv6 tcp adjust-mss 1340
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+! ===== DOAN 4 =====
+ip route 203.0.113.10 255.255.255.255 Gi0/0 203.0.113.5
+router ospf 1
+ bfd all-interfaces
+exit
+interface Gi0/2
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ no ipv6 ospf hello-interval
+ no ipv6 ospf dead-interval
+exit
+interface Gi0/3
+ no ip ospf hello-interval
+ no ip ospf dead-interval
+ no ipv6 ospf hello-interval
+ no ipv6 ospf dead-interval
+exit
+end
+
+! ===== DOAN BGP (dan rieng, cham) =====
+configure terminal
+router bgp 65002
+ timers bgp 60 180
+ neighbor 203.0.113.5 fall-over bfd
+ neighbor 198.51.100.5 fall-over bfd
+ neighbor 10.0.1.1 description HCMC-EDGE-RTR01 T1 v4
+ neighbor 10.0.1.1 fall-over bfd
+ neighbor 2001:db8:0:1:: description HCMC-EDGE-RTR01 T1 v6
+ neighbor 10.0.1.9 description HCMC-EDGE-RTR02 T3 v4
+ neighbor 10.0.1.9 fall-over bfd
+ neighbor 2001:db8:0:1::4 description HCMC-EDGE-RTR02 T3 v6
+ neighbor 10.0.1.18 remote-as 65003
+ neighbor 10.0.1.18 description DANANG-LOG-RTR01 T5 v4
+ neighbor 10.0.1.18 fall-over bfd
+ neighbor 2001:db8:0:1::9 remote-as 65003
+ neighbor 2001:db8:0:1::9 description DANANG-LOG-RTR01 T5 v6
+ address-family ipv4
+  neighbor 203.0.113.5 prefix-list BOGON_V4 in
+  neighbor 203.0.113.5 maximum-prefix 16 80
+  neighbor 198.51.100.5 prefix-list BOGON_V4 in
+  neighbor 198.51.100.5 maximum-prefix 16 80
+  neighbor 10.0.1.1 maximum-prefix 64 80
+  neighbor 10.0.1.9 maximum-prefix 64 80
+  neighbor 10.0.1.18 activate
+  neighbor 10.0.1.18 route-map RM_T5_IN in
+  neighbor 10.0.1.18 maximum-prefix 64 80
+ exit-address-family
+ address-family ipv6
+  neighbor 2001:db8:0:1:: maximum-prefix 64 80
+  neighbor 2001:db8:0:1::4 maximum-prefix 64 80
+  neighbor 2001:db8:0:1::9 activate
+  neighbor 2001:db8:0:1::9 route-map RM_T5_IN_V6 in
+  neighbor 2001:db8:0:1::9 maximum-prefix 64 80
+ exit-address-family
+exit
+end

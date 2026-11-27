@@ -1,0 +1,128 @@
+! TV3 qua CONSOLE cho HANOI-RND-RTR01. Dan SAU file UPGRADE_LAB/HANOI-RND-RTR01.txt. Dan tung DOAN, cho dau nhac # roi moi dan doan sau.
+! '% Duplicate sequence' / 'key already configured' la binh thuong neu da co san.
+
+! ===== DOAN 1 =====
+configure terminal
+login block-for 120 attempts 5 within 60
+login on-failure log
+radius server TVI-RADIUS-1
+ address ipv4 10.1.160.10 auth-port 1812 acct-port 1813
+exit
+aaa group server radius TVI-RADIUS
+ server name TVI-RADIUS-1
+ ip radius source-interface Loopback0
+exit
+aaa authentication login default group TVI-RADIUS local
+aaa authentication login CONSOLE local
+aaa authorization exec default group TVI-RADIUS local
+aaa accounting exec default start-stop group TVI-RADIUS
+ntp authenticate
+ntp trusted-key 1
+ntp server 10.1.160.10 key 1
+line console 0
+ login authentication CONSOLE
+exit
+end
+
+! ===== DOAN 2 =====
+configure terminal
+interface Tunnel3
+ qos pre-classify
+exit
+ip access-list resequence M3-WAN-SELF 10 10
+ip access-list extended M3-WAN-SELF
+ 51 permit udp host 203.0.113.10 eq 500 host 203.0.113.6 eq 500
+ 52 permit udp host 203.0.113.10 eq 4500 host 203.0.113.6 eq 4500
+ 53 permit esp host 203.0.113.10 host 203.0.113.6
+ 54 permit udp host 203.0.113.5 host 203.0.113.6 eq 3784
+ 55 permit udp host 203.0.113.6 host 203.0.113.6 eq 3785
+ 131 permit udp host 198.51.100.5 host 198.51.100.6 eq 3784
+ 132 permit udp host 198.51.100.6 host 198.51.100.6 eq 3785
+exit
+interface Tunnel3
+ zone-member security INSIDE
+exit
+ip access-list extended M3-WAN-ANTISPOOF
+ deny ip 10.0.0.0 0.255.255.255 any log
+ deny ip 172.16.0.0 0.15.255.255 any log
+ deny ip 192.168.0.0 0.0.255.255 any log
+ deny ip 127.0.0.0 0.255.255.255 any log
+ deny ip 0.0.0.0 0.255.255.255 any log
+ deny ip 169.254.0.0 0.0.255.255 any log
+ deny ip 100.64.0.0 0.63.255.255 any log
+ deny ip 224.0.0.0 15.255.255.255 any log
+ deny ip 240.0.0.0 15.255.255.255 any log
+ permit ip any any
+exit
+end
+
+! ===== DOAN 3 =====
+configure terminal
+interface GigabitEthernet0/0
+ ip access-group M3-WAN-ANTISPOOF in
+exit
+interface GigabitEthernet0/1
+ ip access-group M3-WAN-ANTISPOOF in
+exit
+ip access-list extended M3-COPP-ROUTING
+ permit tcp any any eq bgp
+ permit tcp any eq bgp any
+ permit ospf any any
+ permit udp any any eq 3784
+ permit udp any any eq 3785
+ permit udp any any eq isakmp
+ permit udp any any eq non500-isakmp
+ permit esp any any
+exit
+ip access-list extended M3-COPP-MGMT
+ permit tcp host 10.1.252.100 any eq 22
+ permit udp host 10.1.160.10 eq ntp any
+ permit udp host 10.1.160.10 eq 1812 any
+exit
+end
+
+! ===== DOAN 4 =====
+configure terminal
+ip access-list extended M3-COPP-ICMP
+ permit icmp any any
+exit
+class-map match-any M3-COPP-ROUTING
+ match access-group name M3-COPP-ROUTING
+exit
+class-map match-any M3-COPP-MGMT
+ match access-group name M3-COPP-MGMT
+exit
+class-map match-any M3-COPP-ICMP
+ match access-group name M3-COPP-ICMP
+exit
+policy-map M3-COPP
+ class M3-COPP-ROUTING
+  police 1000000 conform-action transmit exceed-action transmit
+ exit
+ class M3-COPP-MGMT
+  police 256000 conform-action transmit exceed-action drop
+ exit
+ class M3-COPP-ICMP
+  police 64000 conform-action transmit exceed-action drop
+ exit
+ class class-default
+  police 256000 conform-action transmit exceed-action drop
+ exit
+exit
+end
+
+! ===== DOAN 5 =====
+configure terminal
+control-plane
+ service-policy input M3-COPP
+exit
+end
+
+! ===== GO TAY (khong chup man hinh) - thay <...> bang key da dat tren SRV01 =====
+! configure terminal
+! radius server TVI-RADIUS-1
+!  key <RADIUS_KEY>
+! exit
+! ntp authentication-key 1 md5 <NTP_KEY>
+! end
+! write memory

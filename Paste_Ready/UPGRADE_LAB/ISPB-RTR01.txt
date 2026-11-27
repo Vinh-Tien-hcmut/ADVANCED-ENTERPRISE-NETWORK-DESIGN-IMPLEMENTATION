@@ -1,0 +1,19 @@
+! UPGRADE_LAB ISPB-RTR01: nang cau hinh lab 18/11 len main (TV1/TV2). Sinh boi Tools/build_lab_upgrade_delta.py
+! Dan qua CONSOLE, tung doan ~20 dong. Kiem tra khong co '% Invalid' roi moi write memory.
+configure terminal
+! ===== DOAN 1 =====
+interface GigabitEthernet0/0
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface GigabitEthernet0/1
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+interface GigabitEthernet0/2
+ bfd interval 300 min_rx 300 multiplier 3
+exit
+router bgp 64501
+ neighbor 198.51.100.2 fall-over bfd
+ neighbor 198.51.100.6 fall-over bfd
+ neighbor 198.51.100.10 fall-over bfd
+exit
+end

@@ -21,12 +21,12 @@ sites:
     id: 3
     subnets: {10: 10.3.0.0/27, 20: 10.3.16.0/26, 30: 10.3.32.0/22, 60: 10.3.48.0/25, 40: 10.3.64.0/21, 41: 10.3.104.0/22, 42: 10.3.72.0/21, 43: 10.3.80.0/21, 44: 10.3.88.0/21, 45: 10.3.96.0/21, 50: 10.3.128.0/25, 80: 10.3.144.0/22, 90: 10.3.160.0/26, 70: 10.3.176.0/24, 99: 10.3.252.0/27}
 switches:
-  HCMC-CORE-SW01: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], trusted_members: [GigabitEthernet0/2, GigabitEthernet0/3], access: {}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
-  HCMC-CORE-SW02: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], trusted_members: [GigabitEthernet0/2, GigabitEthernet0/3], access: {}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
+  HCMC-CORE-SW01: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], trusted_members: [GigabitEthernet0/2, GigabitEthernet0/3], access: {}, unused: [GigabitEthernet1/2]}
+  HCMC-CORE-SW02: {trusted: [Port-channel1, GigabitEthernet1/0, GigabitEthernet1/1], trusted_members: [GigabitEthernet0/2, GigabitEthernet0/3], access: {}, unused: [GigabitEthernet1/2]}
   HCMC-ACC-SW01: {trusted: [GigabitEthernet0/0, GigabitEthernet0/1], access: {GigabitEthernet0/2: 90, GigabitEthernet0/3: 10, GigabitEthernet1/0: 20, GigabitEthernet1/1: 30}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
   HCMC-ACC-SW02: {trusted: [GigabitEthernet0/0, GigabitEthernet0/1], access: {GigabitEthernet0/2: 99, GigabitEthernet0/3: 50, GigabitEthernet1/0: 40, GigabitEthernet1/1: 80}, unused: [GigabitEthernet1/2, GigabitEthernet1/3]}
-  HANOI-RND-SW01: {trusted: [Port-channel1], trusted_members: [GigabitEthernet0/1, GigabitEthernet0/2], access: {GigabitEthernet0/3: 20}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
-  HANOI-RND-SW02: {trusted: [Port-channel1], trusted_members: [GigabitEthernet0/1, GigabitEthernet0/2], access: {GigabitEthernet0/3: 60}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
+  HANOI-RND-SW01: {trusted: [Port-channel1], trusted_members: [GigabitEthernet0/1, GigabitEthernet0/2], access: {GigabitEthernet0/3: 20}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2]}
+  HANOI-RND-SW02: {trusted: [Port-channel1], trusted_members: [GigabitEthernet0/1, GigabitEthernet0/2], access: {GigabitEthernet0/3: 60}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2]}
   DANANG-LOG-SW01: {trusted: [], access: {GigabitEthernet0/1: 30, GigabitEthernet0/2: 40, GigabitEthernet0/3: 80}, unused: [GigabitEthernet1/0, GigabitEthernet1/1, GigabitEthernet1/2, GigabitEthernet1/3]}
 routers:
   HCMC-EDGE-RTR01:

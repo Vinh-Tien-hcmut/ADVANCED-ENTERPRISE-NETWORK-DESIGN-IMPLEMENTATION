@@ -95,10 +95,13 @@ def load_lines(paths: list[Path]) -> tuple[list[str], list[str]]:
 
 
 def chunks(lines: list[str], size: int) -> list[list[str]]:
-    """Chia cấu hình thành các khối, chỉ cắt ở dòng toàn cục để giữ ngữ cảnh interface/ACL."""
+    """Chia cấu hình thành khối, chỉ cắt ở dòng toàn cục và không bao giờ mở khối bằng exit/end."""
+    # Khối mở bằng `exit` làm netmiko rời chế độ cấu hình, `exit` kế tiếp đăng xuất phiên SSH
+    # (lab 26/11: EDGE-RTR01/02 báo "Socket is closed" ở khối 2).
     result, current = [], []
     for line in lines:
-        if current and len(current) >= size and not line[:1].isspace():
+        starts_block = not line[:1].isspace() and line.strip() not in ("exit", "end")
+        if current and len(current) >= size and starts_block:
             result.append(current)
             current = []
         current.append(line)
@@ -206,6 +209,17 @@ def vlan_global_present(globals_: set[str], wanted: str) -> bool:
     return expand_vlans(wanted.rsplit(" ", 1)[1]) <= have
 
 
+def cli_errors(output: str) -> list[str]:
+    """Ghép mỗi thông báo '% ...' của IOS với dòng lệnh gần nhất phía trên (dòng có dấu nhắc (config...)#)."""
+    found, last_cmd = [], ""
+    for line in output.splitlines():
+        if re.search(r"\(config[^)]*\)#", line):
+            last_cmd = line.split("#", 1)[1].strip()
+        elif re.search(CLI_ERROR, line):
+            found.append(f"{last_cmd or '?'} -> {line.strip()}")
+    return found
+
+
 def deploy_device(device: Device, creds, paths: list[Path], check_only: bool, dry_run: bool, save: bool,
                   chunk_size: int, timeout: int, continue_on_error: bool = False) -> DeployResult:
     """Sao lưu, đẩy cấu hình theo khối, đọc lại và chỉ lưu khi không còn dòng quan trọng bị thiếu."""
@@ -229,10 +243,15 @@ def deploy_device(device: Device, creds, paths: list[Path], check_only: bool, dr
             stage = "configuration"
             rejected = 0
             for block in chunks(lines, chunk_size):
-                if continue_on_error:
-                    rejected += len(re.findall(CLI_ERROR, conn.send_config_set(block, cmd_verify=False)))
-                else:
-                    checked_output(conn.send_config_set(block, error_pattern=CLI_ERROR, cmd_verify=False))
+                # Không truyền error_pattern cho netmiko: nó dừng ngay và chỉ báo ConfigInvalidException,
+                # mất dấu dòng nào bị IOS từ chối. Tự đọc đầu ra để ghi đúng lệnh lỗi vào log.
+                errors = cli_errors(conn.send_config_set(block, cmd_verify=False, read_timeout=timeout * 3))
+                for item in errors:
+                    LOGGER.error("%s REJECTED %s", device.hostname, item)
+                if errors and not continue_on_error:
+                    result.pushed += len(block)
+                    raise RuntimeError(f"IOS rejected {len(errors)} line(s): {errors[0]}")
+                rejected += len(errors)
                 result.pushed += len(block)
             if rejected:
                 LOGGER.warning("%s IOS rejected %d lines; see drift list", device.hostname, rejected)
@@ -257,7 +276,7 @@ def deploy_device(device: Device, creds, paths: list[Path], check_only: bool, dr
     except (NetmikoTimeoutException, ReadTimeout):
         result.status, result.detail = Status.FAILED_TIMEOUT, f"{stage}: SSH timeout (a pushed line may have cut the management path)"
     except Exception as exc:
-        result.status, result.detail = Status.FAILED_OTHER, f"{stage}: {type(exc).__name__}; changes may be partial"
+        result.status, result.detail = Status.FAILED_OTHER, f"{stage}: {type(exc).__name__}: {exc}; changes may be partial"
     finally:
         safe_disconnect(conn)
     for line in manual:

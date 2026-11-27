@@ -115,11 +115,6 @@ interface GigabitEthernet1/2
  switchport access vlan 999
  shutdown
 exit
-interface GigabitEthernet1/3
- switchport mode access
- switchport access vlan 999
- shutdown
-exit
 ip access-list extended M3-V10-4
  permit udp host 0.0.0.0 eq bootpc host 255.255.255.255 eq bootps
  permit udp 10.1.0.0 0.0.3.255 eq bootpc any eq bootps

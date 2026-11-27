@@ -36,6 +36,17 @@ class DeployTests(unittest.TestCase):
         for block in dep.chunks(lines, 5):
             self.assertFalse(block[0].startswith(" "))
 
+    def test_chunks_never_start_with_exit(self):
+        """Khối bắt đầu bằng `exit` làm rời config mode rồi đăng xuất SSH (EDGE 26/11: Socket is closed)."""
+        lines = ["ip access-list extended A", " permit ip any any", "exit"] * 20
+        for block in dep.chunks(lines, 4):
+            self.assertNotIn(block[0], ("exit", "end"))
+
+    def test_cli_errors_name_the_rejected_command(self):
+        """Ghi đúng lệnh bị IOS từ chối thay vì chỉ tên ngoại lệ."""
+        out = "R(config-pmap-c)#  police 64000 bad\n   ^\n% Invalid input detected at '^' marker.\nR(config-pmap-c)#"
+        self.assertEqual(dep.cli_errors(out), ["police 64000 bad -> % Invalid input detected at '^' marker."])
+
     def test_dropped_channel_group_and_vlan_are_reported(self):
         """Phát hiện đúng lỗi rớt dòng đã gặp ở HANOI-RND-SW01 (FIX_NOTES #16)."""
         pushed = ["interface GigabitEthernet0/1", " channel-group 1 mode active",
