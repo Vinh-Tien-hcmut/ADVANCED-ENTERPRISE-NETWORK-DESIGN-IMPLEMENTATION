@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,15 +22,27 @@ RULES = [
 ]
 
 
+def tracked_files(root: Path) -> set[Path]:
+    """File Git đang theo dõi; không có git thì trả rỗng (khi đó backups/logs/raw bị bỏ qua như cũ)."""
+    try:
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return {(root / n).resolve() for n in out.decode("utf-8").split("\0") if n}
+
+
 def scan(root: Path = ROOT) -> list[str]:
     """Trả về danh sách 'tệp:dòng: nội dung' có vẻ chứa bí mật thật."""
     hits = []
+    tracked = tracked_files(root)
     for folder in SCAN:
         for path in (root / folder).rglob("*"):
-            # backups/ và logs/ của Automation nằm trong .gitignore (bản sao thật trên máy, không lên repo);
-            # riêng backups/samples/ được commit nên vẫn quét.
+            # backups/, logs/, raw/ là bản sao thật trên máy (gitignore): bỏ qua, TRỪ file đã commit
+            # (backup mẫu đã che, automation.log) thì vẫn phải quét.
             parts = set(path.parts)
-            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP                     or {"raw", "logs"} & parts or ("backups" in parts and "samples" not in parts):
+            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP:
+                continue
+            if {"raw", "logs", "backups"} & parts and path.resolve() not in tracked:
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
                 if line.lstrip().startswith(("!", "#")):
