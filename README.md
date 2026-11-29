@@ -21,6 +21,10 @@
   - **Không áp dụng (N-A do giới hạn image `vIOS-L2 15.2(4.0.55)E`):** `OS-06`, `SE-10` và phần switch của `OS-04` (OSPFv3 đã đạt `FULL` trên cặp router biên; có ảnh `show version` minh chứng). Chính sách nhóm **tắt hoàn toàn SNMP** (`SE-08`) để thu hẹp bề mặt tấn công.
   - **Hạng mục Chỉ thiết kế (Design-only):** Data Center Spine-Leaf EVPN-VXLAN, Wi-Fi WLC/CAPWAP (Wi-Fi 6/7), ZTNA/SASE cho nhân sự từ xa, và bộ điều khiển SD-WAN thương mại.
 - **Bảo mật cấu hình:** 100% tệp cấu hình và mã nguồn sạch mật khẩu rõ (`Tools/secret_scan.py` trả về `0` cảnh báo). Toàn bộ 11 tệp cấu hình chạy thực tế trên lab đã được trích xuất và che bí mật (`<REDACTED>`) tại `Configurations/Running_Configs_2026-11-27/`.
+- **Đóng gói nộp LMS (quan trọng):** Trong repo GitHub, `Configurations/<Site>_Startup_Configs/` giữ bản sinh tự động cho CI (`check_tv1_configs.py`), còn cấu hình chạy thật đầy đủ (`M3-*`) nằm tại `Configurations/Running_Configs_2026-11-27/`. Không nộp trực tiếp tệp ZIP mã nguồn tải từ GitHub; hãy chạy lệnh dưới đây để tạo gói nộp chuẩn `dist/TVI_Project_<MaNhom>.zip` đã gộp sẵn 11 cấu hình chạy thật và loại bỏ các thư mục nháp:
+  ```bash
+  python Tools/build_submission_package.py --group GroupXX
+  ```
 
 ---
 
