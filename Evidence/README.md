@@ -8,14 +8,16 @@ Every capture must show the **hostname prompt, the command and the output** (the
 
 **Rules**
 - Member 3 integration details and all current lab statuses are in
-  [Member3_Verification.md](Member3_Verification.md); no lab test is marked PASS yet.
-- Fill `Verification_Matrix.xlsx` (columns *Actual result*, *Status*, *Tester*, *Date*) while you test - not at the end.
+  [Member3_Verification.md](Member3_Verification.md). Lab results (17/11-29/11/2026): 62 tests, 59 PASS,
+  OS-04/OS-06 PASS on routers only, SE-10 N-A (vIOS-L2 15.2(4.0.55)E has no OSPFv3 / RA Guard).
+  Per-test status and file names: [EVIDENCE_CHECKLIST.md](EVIDENCE_CHECKLIST.md).
+- `Verification_Matrix.xlsx` has *Actual result*, *Status*, *Tester*, *Date* filled from the lab runs.
 - A claimed failover in the report must be reproducible in the live demo (otherwise up to 10 points are deducted).
 - Mark in the report which features are **design-only** (EVPN-VXLAN, WLC/CAPWAP, ZTNA/SASE) - never present them as tested.
 
 ## Master test matrix
 
-48 tests; owners: M1 = Member 1, M2 = Member 2, M3 = Member 3.
+48 original tests listed below (+14 upgrade tests FH-06/07, OS-06..08, BG-09..12, SE-10..14 in the checklist and matrix); owners: M1 = Member 1, M2 = Member 2, M3 = Member 3.
 
 ### Step 3 - Layer 2 (VLAN, trunk, LACP, STP)  (`L2/`)
 

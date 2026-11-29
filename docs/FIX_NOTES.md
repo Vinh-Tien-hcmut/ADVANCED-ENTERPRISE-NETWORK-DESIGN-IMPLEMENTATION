@@ -3,7 +3,7 @@
 ## Đã sửa gì
 | # | Lỗi | Cách sửa |
 |---|---|---|
-| 1 | 4 file router chỉ là skeleton, thiếu hostname và IP cổng LAN | `Tools/build_fix_configs.py` sinh `hostname` + IP/IPv6 từ `Diagrams/IP_Schema.xlsx`, ghép với Member2 -> `*_Startup_Configs/<router>.cfg` và `Paste_Ready/<router>_1_base_routing.txt` |
+| 1 | 4 file router chỉ là skeleton, thiếu hostname và IP cổng LAN | `Tools/build_fix_configs.py` sinh `hostname` + IP/IPv6 từ `Diagrams/IP_Schema.xlsx`, ghép với Member2 -> `Generated/*_Startup_Configs/<router>.cfg` và `Paste_Ready/<router>_1_base_routing.txt` |
 | 2 | Switch L3 không có OSPF | Thêm OSPFv2/OSPFv3 (area 0, p2p, hello 1/dead 3, passive SVI) vào 5 switch (cfg + Paste_Ready) |
 | 3 | ISPA/ISPB trống | Viết đủ eBGP, `default-originate` cho khách, peering ISP-ISP, loopback Internet 192.0.2.80 / 192.0.2.53 |
 | 4 | NAT khai báo 2 lần (Member2 + Member3) | Áp commit `8ea65a0`: Member3 không còn sinh NAT; overlay đã sinh lại |
@@ -40,7 +40,8 @@
 | 35 | Dán file nâng cấp: vIOS-L2 không có `ipv6 access-list resequence`; `no timers bgp` trần báo `% Incomplete command` | Bỏ dòng resequence khỏi bản console switch; `Tools/build_lab_upgrade_delta.py` sinh `timers bgp 60 180` |
 | 36 | Dán console rớt đoạn: HANOI-RND-SW01 Gi0/0 còn `hello 1/dead 3` (router 10/40, không thành neighbor); Hà Nội thiếu dòng BFD/IKE trong `M3-WAN-SELF` | Dán lại đúng đoạn; kiểm `show ip ospf interface` (Hello/Dead) và `show bfd neighbors` sau mỗi lần dán |
 | 37 | Switch chi nhánh chưa có khóa RSA nên SSH từ AUTO01 bị `Connection refused`; NTP `insane` vì đồng hồ vIOS lệch ~4 phút | `crypto key generate rsa general-keys modulus 2048`; `clock set` theo `date -u` của SRV01 rồi chờ đồng bộ |
-| 38 | Task 19: running-config thật chưa có trong repo | `auto_provision.py --mode backup` (AUTO01) -> `Tools/import_running_configs.py` che bí mật -> `Configurations/Running_Configs_2026-11-27/`. Khi xuất phát hiện HANOI-RND-RTR01 chưa có TV3 và HCMC-ACC-SW02 thiếu khóa RADIUS/NTP: đã bổ sung và xuất lại. `secret_scan.py` bỏ qua `backups/`, `logs/` (gitignore) và chấp nhận `secret 5 <REDACTED>` |
+| 38 | Task 19: running-config thật chưa có trong repo | `auto_provision.py --mode backup` (AUTO01) -> `Tools/import_running_configs.py` che bí mật -> `Configurations/<Site>_Startup_Configs/` (bản generator chuyển sang `Configurations/Generated/`). Khi xuất phát hiện HANOI-RND-RTR01 chưa có TV3 và HCMC-ACC-SW02 thiếu khóa RADIUS/NTP: đã bổ sung và xuất lại. `secret_scan.py` bỏ qua `backups/`, `logs/` (gitignore) và chấp nhận `secret 5 <REDACTED>` |
+| 39 | Chụp lại L2-01 (29/11) thấy HCMC-ACC-SW02 Gi0/3 (PC-HQ-V50) và HANOI-RND-SW01 Gi0/3 (PC-HAN-V20) nằm VLAN 1: mất `switchport access vlan` (lỗi vIOS-L2 boot hỏng, đã `write memory` lúc mất nên có cả trong cấu hình xuất 27/11) | Gõ lại `switchport access vlan 50` / `20`, `write memory`, chụp lại `show vlan brief`, backup + import lại 2 máy (29/11, đã xong). Khi backup HANOI-RND-SW01: switch mất khóa RSA (gõ lại `crypto key generate rsa`), OpenSSH mới cần `-o KexAlgorithms=+diffie-hellman-group14-sha1 -o HostKeyAlgorithms=+ssh-rsa` để lưu host key; riêng cặp AUTO01 ↔ loopback 10.2.255.11 bị rơi gói (nghi ECMP phía HCMC) nên backup qua IP Gi0/0 10.2.254.2 bằng inventory tạm `--inventory`. Sau mỗi lần boot kiểm `show vlan brief` trên switch có PC |
 
 ## Trình tự nạp lab (mỗi router)
 1. Console: tắt bộ gõ tiếng Việt, trả lời `no` ở System Configuration Dialog, `enable`, `configure terminal`.
@@ -72,8 +73,8 @@ Ping bị chặn theo chính sách, không phải lỗi: PC ping server `.10` (c
 
 Kiểm tra offline (mô phỏng, không thay lab): `python Tools/offline_ping_sim.py --report Evidence/Offline_Ping_Sim.md`
 
-## Chưa làm / giới hạn
-- Chưa chạy được trên IOS thật: cú pháp như `ipv6 tcp adjust-mss`, `default-information originate` cần thử trên vIOS và sửa nếu IOS báo lỗi.
-- T5 (Hanoi-Da Nang, optional) và IPv6 trên link WAN/ISP không được cấu hình (thiết kế đóng IPv6 ra Internet).
-- Overlay bảo mật mới có IPv6 RA Guard/DHCPv6 Guard: vIOS-L2 15.2(4.0.55)E báo lỗi các dòng này. Dùng `deploy_config.py --continue-on-error` hoặc đặt `features.ipv6_fhs: false`. Các nâng cấp 20/11 chưa được nạp lên EVE-NG.
-- Running-config thật (27/11) nằm ở `Configurations/Running_Configs_2026-11-27/` (đã che bí mật); `*_Startup_Configs` vẫn là đầu ra generator để CI so sánh.
+## Chưa làm / giới hạn (cập nhật 29/11)
+- Toàn bộ đã nạp và kiểm trên EVE-NG 26-27/11 (gồm nâng cấp 20/11 và T5 Hà Nội-Đà Nẵng): 62 test: 59 PASS, OS-04/OS-06 PASS phần router, SE-10 N-A, xem `Evidence/EVIDENCE_CHECKLIST.md`.
+- IPv6 trên link WAN/ISP không cấu hình (thiết kế đóng IPv6 ra Internet).
+- Giới hạn image vIOS-L2 15.2(4.0.55)E: không có OSPFv3, IPv6 RA Guard/DHCPv6 Guard, BFD trên SVI -> OS-06 chỉ chứng minh phần router, SE-10 N-A. Overlay nạp bằng `deploy_config.py --continue-on-error` hoặc `features.ipv6_fhs: false`.
+- Cấu hình xuất từ lab (27/11, đã che bí mật) nằm ở `Configurations/<Site>_Startup_Configs/`; bản generator (CI so với IP_Schema) ở `Configurations/Generated/`.

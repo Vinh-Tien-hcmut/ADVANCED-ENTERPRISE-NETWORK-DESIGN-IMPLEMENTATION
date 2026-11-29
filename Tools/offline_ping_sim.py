@@ -1044,7 +1044,7 @@ def main() -> int:
     lines = ["# Kết quả mô phỏng ping OFFLINE", "",
              "> **Đây là mô phỏng, KHÔNG phải kết quả lab.** Sinh bởi `Tools/offline_ping_sim.py` từ các file `Paste_Ready`.",
              "> Không thay thế test EVE-NG: chỉ mô hình IPv4 (L2, OSPF, BGP, ACL, NAT, ZBF, GRE/IPsec); không chạy IOS, không đo hội tụ.",
-             "> Giữ nguyên `NOT_RUN` ở ma trận cho đến khi có capture thật.", "",
+             "> Kết quả lab thật nằm ở `Evidence/Verification_Matrix.xlsx` và `Evidence/EVIDENCE_CHECKLIST.md`.", "",
              "| Nhóm | Đúng kỳ vọng | Tổng |", "|---|---|---|"]
     for g, (o, t) in counts.items():
         lines.append(f"| {g} | {o} | {t} |")

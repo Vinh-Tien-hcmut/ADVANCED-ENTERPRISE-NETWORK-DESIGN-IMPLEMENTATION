@@ -23,7 +23,6 @@ chưa có packet/data-plane test trên image Cisco.
 Probe UDP được kiểm tra frame sequence/timestamp, packet size, sequence gaps,
 duplicate và nhiều sender bằng mocked socket/clock. Chưa có phép đo UDP trên WAN.
 
-Không suy ra PASS cho lab: chưa thực hiện SSH vào các địa chỉ trong inventory,
-boot vIOS, BGP/IPsec failover, NAT data plane, packet capture hay congestion test.
-Không có số đo jitter/loss/outage mạng thực trong kết quả trên. Các test lab vẫn
-NOT_RUN tại `Member3_Verification.md`.
+Các kiểm tra trên là offline, không thay cho lab. Kết quả lab thật (EVE-NG 17/11-29/11/2026:
+SSH, BGP/IPsec failover, NAT, QoS dưới tải) nằm ở `Verification_Matrix.xlsx`,
+`EVIDENCE_CHECKLIST.md` và `Member3_Verification.md`.

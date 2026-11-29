@@ -5,6 +5,7 @@ __pycache__/
 Automation/backups/*
 Automation/logs/*
 !Automation/backups/.gitkeep
+!Automation/backups/samples/
 !Automation/logs/.gitkeep
 Evidence/raw/
 .env

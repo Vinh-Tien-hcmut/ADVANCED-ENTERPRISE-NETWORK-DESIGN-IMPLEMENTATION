@@ -3,9 +3,9 @@
 
 Đầu vào: các file `<host>_<stamp>_backup.cfg` do `auto_provision.py --mode backup` sinh ra
 (chép từ AUTO01 về `Automation/backups/`, thư mục này bị .gitignore).
-Đầu ra:  `Configurations/Running_Configs_<ngày>/<host>.cfg` (chỉ phần `show running-config`).
+Đầu ra:  `Configurations/<Site>_Startup_Configs/<host>.cfg` (chỉ phần `show running-config`).
 
-Không ghi đè `Configurations/*_Startup_Configs/`: đó là đầu ra của generator, CI so với IP_Schema.
+Bản sinh từ generator (thiết kế, CI so với IP_Schema) nằm riêng ở `Configurations/Generated/`, không bị ghi đè.
 
 Chạy ở gốc repo:  python Tools/import_running_configs.py [--src Automation/backups] [--date 2026-11-27]
 """
@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MASK = "<REDACTED>"
+SITE_DIR = {"HCMC": "HQ_Startup_Configs", "HANOI": "Hanoi_Startup_Configs", "DANANG": "DaNang_Startup_Configs"}
 
 # (mẫu, phần giữ lại). Mọi bí mật sau từ khóa được thay bằng <REDACTED>.
 SECRET_RULES: list[re.Pattern[str]] = [
@@ -100,16 +101,21 @@ def main() -> None:
     parser.add_argument("--src", type=Path, default=ROOT / "Automation" / "backups")
     parser.add_argument("--date", default=date.today().isoformat())
     args = parser.parse_args()
-    out_dir = ROOT / "Configurations" / f"Running_Configs_{args.date}"
     found = latest_backups(args.src)
     if not found:
         raise SystemExit(f"no *_backup.cfg in {args.src}")
-    out_dir.mkdir(parents=True, exist_ok=True)
     for host, path in sorted(found.items()):
+        site = host.split("-", 1)[0]
+        if site not in SITE_DIR:
+            print(f"{host}: skipped (unknown site {site})")
+            continue
+        out = ROOT / "Configurations" / SITE_DIR[site] / f"{host}.cfg"
         text = sanitize(running_section(path.read_text(encoding="utf-8", errors="replace")))
-        (out_dir / f"{host}.cfg").write_text(f"! {host} running-config, lab {args.date}, bí mật đã thay bằng {MASK}\n" + text,
-                                            encoding="utf-8")
-        print(f"{host}: {path.name} -> {out_dir.relative_to(ROOT)}/{host}.cfg ({text.count(MASK)} secrets masked)")
+        out.write_text(f"! {host} - cấu hình XUẤT TỪ LAB EVE-NG ({args.date}, show running-config qua\n"
+                       f"! auto_provision.py --mode backup), bí mật đã thay bằng {MASK}.\n"
+                       f"! Bản thiết kế sinh từ generator: Configurations/Generated/{SITE_DIR[site]}/{host}.cfg\n" + text,
+                       encoding="utf-8", newline="\n")
+        print(f"{host}: {path.name} -> {out.relative_to(ROOT)} ({text.count(MASK)} secrets masked)")
 
 
 if __name__ == "__main__":

@@ -116,7 +116,7 @@ Gỡ nhanh nếu bị khóa ngoài (console luôn đăng nhập bằng user loca
 | [x] | `Failover/FO-03_HANOI-RND-RTR01_ping-hq-bfd.png` + `FO-03_HANOI-RND-RTR01_show-logging-bfd.png` | HANOI-RND-RTR01 + EDGE-RTR01 | `ping 10.1.255.1 source Loopback0 repeat 1000`, RTR01 `interface Gi0/0` → `shutdown`; đếm số `.`, xong `no shutdown` |
 
 ### Trước khi tắt lab hẳn
-- [x] Xuất running-config thật (task 19 TV1): AUTO01 `python3 auto_provision.py --mode backup --limit ... --timeout 30` (2 đợt: HCMC, rồi chi nhánh) → `scp` về `Automation/backups/` → Windows `python Tools/import_running_configs.py` → `Configurations/Running_Configs_<ngày>/` (bí mật đã che, không đè file generator) — 27/11: 11/11 máy, không lọt bí mật.
+- [x] Xuất running-config thật (task 19 TV1): AUTO01 `python3 auto_provision.py --mode backup --limit ... --timeout 30` (2 đợt: HCMC, rồi chi nhánh) → `scp` về `Automation/backups/` → Windows `python Tools/import_running_configs.py` → `Configurations/<Site>_Startup_Configs/` (bí mật đã che; bản generator chuyển sang `Configurations/Generated/`) — 27/11: 11/11 máy, không lọt bí mật.
 - [x] Thiếu TV3 phát hiện khi xuất config: **HANOI-RND-RTR01** chưa có RADIUS/NTP auth/CoPP (dán `TV3_CONSOLE/HANOI-RND-RTR01.txt` + gõ tay khóa); **HCMC-ACC-SW02** thiếu `key` RADIUS và `ntp authentication-key` (gõ tay). Xong thì backup lại 2 máy, chạy lại `Tools/import_running_configs.py`.
 - [x] Switch chi nhánh (HANOI-RND-SW01/02, DANANG-LOG-SW01) chưa có khóa RSA nên SSH bị refused: đã `crypto key generate rsa general-keys modulus 2048` 27/11. Ghi vào FIX_NOTES.
 - [x] Gửi ảnh để cập nhật `Evidence/EVIDENCE_CHECKLIST.md` (⏳ → ✅) và commit.
