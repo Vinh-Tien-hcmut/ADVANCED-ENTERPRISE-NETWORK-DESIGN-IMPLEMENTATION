@@ -8,7 +8,6 @@ import ipaddress
 import logging
 import os
 import re
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -303,11 +302,19 @@ def collect_outputs(conn, commands: tuple[str, ...] = STATE_COMMANDS) -> dict[st
     return {command: checked_output(conn.send_command(command)) for command in commands}
 
 
+_ISSUED_BACKUPS: set[Path] = set()
+
+
 def build_backup_path(hostname: str, backup_dir: Path = BACKUP_DIR) -> Path:
-    """Tạo tên sao lưu theo giờ UTC có mã phân biệt để tránh trùng."""
+    """Tạo tên <hostname>_<YYYYMMDD_HHMMSS>_backup.cfg theo đề; trùng trong cùng giây thì thêm _2, _3."""
     cli_text(hostname, "hostname", r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%fZ")
-    return backup_dir / f"{hostname}_{stamp}-{uuid.uuid4().hex[:12]}_backup.cfg"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    path, n = backup_dir / f"{hostname}_{stamp}_backup.cfg", 1
+    while path in _ISSUED_BACKUPS or path.exists():
+        n += 1
+        path = backup_dir / f"{hostname}_{stamp}_{n}_backup.cfg"
+    _ISSUED_BACKUPS.add(path)
+    return path
 
 
 def save_backup(path: Path, hostname: str, stage: str, outputs: dict[str, str]) -> None:

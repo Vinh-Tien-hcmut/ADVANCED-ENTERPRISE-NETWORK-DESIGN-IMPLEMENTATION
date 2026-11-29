@@ -33,7 +33,9 @@ TRACK_DECREMENT = 20                    # mất default route => priority HSRP 1
 DHCP_SNOOP_RELAY_FIX = True             # tắt bằng --no-dhcp-fix nếu image báo lỗi cú pháp
 STATIC_VLANS = {90, 99}                 # không cấp DHCP, không helper-address
 SITE_KEYS = {"HCMC HQ": "HCMC", "Hanoi R&D Campus": "HANOI", "Da Nang Logistics Hub": "DANANG"}
-SITE_DIR = {"HCMC": "HQ_Startup_Configs", "HANOI": "Hanoi_Startup_Configs", "DANANG": "DaNang_Startup_Configs"}
+# Bản sinh (thiết kế, CI so với IP_Schema) nằm ở Configurations/Generated/; <Site>_Startup_Configs/ giữ cấu hình xuất từ lab.
+SITE_DIR = {"HCMC": "Generated/HQ_Startup_Configs", "HANOI": "Generated/Hanoi_Startup_Configs",
+            "DANANG": "Generated/DaNang_Startup_Configs"}
 SITE_NO = {"HCMC": 1, "HANOI": 2, "DANANG": 3}
 
 
@@ -153,10 +155,9 @@ def header(host, d, sch, ports_table):
         f"! Vai trò: {d['kind']}   Nền tảng: vIOS-L2   Site: {site}",
         "! Phần của THÀNH VIÊN 1: Step 3 (Layer 2) + Step 4 (SVI/HSRP/DHCP relay) + giao diện L3 nền.",
         "!",
-        "! TRẠNG THÁI: cấu hình soạn từ docs/DESIGN_REFERENCE.md + Diagrams/IP_Schema.xlsx, đã qua",
-        "!   kiểm tra offline (Tools/check_tv1_configs.py). CHƯA xuất từ lab EVE-NG thật.",
-        "!   Sau khi chạy thật và sửa lỗi cú pháp theo image, hãy ghi đè file này bằng",
-        "!   'show running-config' (đã bỏ bí mật) trước khi nộp.",
+        "! TRẠNG THÁI: bản SINH TỪ GENERATOR (thiết kế) theo docs/DESIGN_REFERENCE.md + Diagrams/IP_Schema.xlsx,",
+        "!   đã qua kiểm tra offline (Tools/check_tv1_configs.py). Cấu hình XUẤT TỪ LAB thật (đã che bí mật)",
+        "!   nằm ở Configurations/" + SITE_DIR[site].split("/")[-1] + "/" + host + ".cfg.",
         "!",
         "! Cách nạp: console -> configure terminal -> dán nội dung Paste_Ready/" + host + ".txt",
         "!   (cùng nội dung nhưng đã bỏ chú thích). Xem README_TV1.md.",

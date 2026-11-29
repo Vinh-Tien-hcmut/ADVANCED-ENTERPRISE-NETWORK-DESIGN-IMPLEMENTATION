@@ -119,11 +119,13 @@ class ProvisionTests(unittest.TestCase):
     def test_backup_names_survive_repeated_clock_value(self):
         """Bảo đảm tên sao lưu trước và sau khác nhau ngay cả khi đồng hồ lặp giá trị."""
         with patch.object(app, 'datetime') as clock:
-            clock.now.return_value.strftime.return_value = '20261028_120000_000000Z'
+            clock.now.return_value.strftime.return_value = '20261028_120000'
             first = app.build_backup_path('HCMC-CORE-SW01', self.root)
             second = app.build_backup_path('HCMC-CORE-SW01', self.root)
         self.assertNotEqual(first, second)
-        self.assertTrue(first.name.endswith('_backup.cfg'))
+        # Đề Step 9: <hostname>_<timestamp>_backup.cfg; lần trùng giây thứ hai thêm _2.
+        self.assertEqual(first.name, 'HCMC-CORE-SW01_20261028_120000_backup.cfg')
+        self.assertEqual(second.name, 'HCMC-CORE-SW01_20261028_120000_2_backup.cfg')
 
     def test_success_second_run_and_backups(self):
         """Kiểm tra một lần áp dụng, hai bản sao mỗi lượt và không sửa ở lượt thứ hai."""
@@ -259,7 +261,7 @@ class SecurityTests(unittest.TestCase):
         for device in devices:
             if device.role not in ('core-switch', 'branch-l3-switch'):
                 continue
-            source = next(p for p in (app.BASE_DIR.parent / 'Configurations').glob('*_Startup_Configs/*.cfg') if p.stem == device.hostname)
+            source = next(p for p in (app.BASE_DIR.parent / 'Configurations').glob('Generated/*_Startup_Configs/*.cfg') if p.stem == device.hostname)
             text = source.read_text(encoding='utf-8')
             for vlan, cidr in self.model['sites'][device.site]['subnets'].items():
                 match = re.search(rf'(?m)^interface Vlan{vlan}\n((?:[ \t].*\n|!.*\n)*)', text)
@@ -339,7 +341,7 @@ class SecurityTests(unittest.TestCase):
             profile = self.model['switches'].get(device.hostname, {})
             if 'Port-channel1' not in profile.get('trusted', []):
                 continue
-            startup = next((app.BASE_DIR.parent / 'Configurations').glob(f'*_Startup_Configs/{device.hostname}.cfg')).read_text(encoding='utf-8')
+            startup = next((app.BASE_DIR.parent / 'Configurations').glob(f'Generated/*_Startup_Configs/{device.hostname}.cfg')).read_text(encoding='utf-8')
             text = security.render_device(device, self.model)
             for port in ['Port-channel1'] + profile['trusted_members']:
                 # Có thể có thêm dòng IPv6 FHS (raguard/dhcp guard) trước 'exit' khi bật features.ipv6_fhs.

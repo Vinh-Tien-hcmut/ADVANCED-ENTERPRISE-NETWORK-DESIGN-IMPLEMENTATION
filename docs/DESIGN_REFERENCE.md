@@ -1,7 +1,7 @@
 # TVI reference design (agree on this BEFORE writing any configuration)
 
 > Single source of truth for hostnames, addresses, routing policy, zones and QoS. `Diagrams/IP_Schema.xlsx`, `Automation/inventory.yaml`,
-> the `.cfg` skeletons and the report all follow this file. If you change something here, change it everywhere.
+> the `.cfg` configs and the report all follow this file. If you change something here, change it everywhere.
 
 ## 1. Sites, naming and ASNs
 Naming: `SITE-FUNCTION-TYPE##` (e.g. `HCMC-CORE-SW01`, `HANOI-RND-RTR01`, `DANANG-LOG-SW01`). **Rename if the instructor's similarity check worries you** - what matters is that every document uses the same names.

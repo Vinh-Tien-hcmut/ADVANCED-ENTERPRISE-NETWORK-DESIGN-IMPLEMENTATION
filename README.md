@@ -14,14 +14,15 @@
 
 ---
 
-## Tóm tắt kết quả triển khai & kiểm thử (Lab EVE-NG CE 26 nút)
+## Tóm tắt kết quả triển khai & kiểm thử (Lab EVE-NG CE 26 nút, 17/11–29/11/2026)
 
 - **Phạm vi đã triển khai và kiểm thử thực tế trên lab (62 hạng mục kiểm thử: 48 cốt lõi + 14 nâng cấp):**
-  - **Đạt (PASS):** Toàn bộ hạ tầng Lớp 2, FHRP/DHCP/DNS, OSPF + BFD 300 ms, eBGP/iBGP, 5 đường hầm GRE/IPsec (bao gồm đường hầm trực tiếp Hà Nội – Đà Nẵng `Tunnel3` LP 250), NAT/PAT cục bộ, ACL phân đoạn vi mô, ZBF, L2 Security (DHCP Snooping, DAI, Port Security), CoPP, WAN Anti-Spoof, NTP xác thực MD5, AAA RADIUS có dự phòng cục bộ, QoS LLQ (`0 drops` cho thoại EF khi nghẽn WAN), Tự động hóa `auto_provision.py` và 6 kịch bản Failover / End-to-End (`FO-03` có BFD chuyển mạch `< 1 s`, mất `1/1000` gói).
-  - **Không áp dụng (N-A do giới hạn image `vIOS-L2 15.2(4.0.55)E`):** `OS-06`, `SE-10` và phần switch của `OS-04` (OSPFv3 đã đạt `FULL` trên cặp router biên; có ảnh `show version` minh chứng). Chính sách nhóm **tắt hoàn toàn SNMP** (`SE-08`) để thu hẹp bề mặt tấn công.
+  - **59 Đạt toàn phần (`PASS`):** Toàn bộ hạ tầng Lớp 2 (`L2-01` 7/7 switch, `L2-02` trunking, `L2-06` cổng trống VLAN 999), FHRP/DHCP/DNS, OSPF + BFD 300 ms, eBGP/iBGP, 5 đường hầm GRE/IPsec (gồm đường hầm trực tiếp Hà Nội – Đà Nẵng `Tunnel3` LP 250), NAT/PAT cục bộ, ACL phân đoạn vi mô, ZBF, L2 Security (DHCP Snooping, DAI, Port Security), SSHv2 & ACL VTY (`SE-03`/`SE-07`), CoPP, WAN Anti-Spoof, NTP xác thực MD5, AAA RADIUS có dự phòng cục bộ, QoS LLQ (`0 drops` cho thoại EF khi nghẽn WAN), Tự động hóa `auto_provision.py` và 6 kịch bản Failover / End-to-End (`FO-03` có BFD chuyển mạch `< 1 s`, mất `1/1000` gói).
+  - **2 Đạt trên Router / N-A trên Switch (`OS-04`, `OS-06`):** OSPFv3 đạt `FULL` và học tuyến IPv6 OSPF trên cặp router biên `HCMC-EDGE-RTR01 ↔ RTR02`; switch `vIOS-L2 15.2(4.0.55)E` không hỗ trợ OSPFv3.
+  - **1 Không áp dụng (`SE-10` — `N-A`):** IPv6 ND RA Guard không được hỗ trợ trên image `vIOS-L2 15.2(4.0.55)E` (đã có bằng chứng `show version`; policy có trong overlay thiết kế). Chính sách nhóm **tắt hoàn toàn SNMP** (`SE-08`) để thu hẹp bề mặt tấn công.
   - **Hạng mục Chỉ thiết kế (Design-only):** Data Center Spine-Leaf EVPN-VXLAN, Wi-Fi WLC/CAPWAP (Wi-Fi 6/7), ZTNA/SASE cho nhân sự từ xa, và bộ điều khiển SD-WAN thương mại.
-- **Bảo mật cấu hình:** 100% tệp cấu hình và mã nguồn sạch mật khẩu rõ (`Tools/secret_scan.py` trả về `0` cảnh báo). Toàn bộ 11 tệp cấu hình chạy thực tế trên lab đã được trích xuất và che bí mật (`<REDACTED>`) tại `Configurations/Running_Configs_2026-11-27/`.
-- **Đóng gói nộp LMS (quan trọng):** Trong repo GitHub, `Configurations/<Site>_Startup_Configs/` giữ bản sinh tự động cho CI (`check_tv1_configs.py`), còn cấu hình chạy thật đầy đủ (`M3-*`) nằm tại `Configurations/Running_Configs_2026-11-27/`. Không nộp trực tiếp tệp ZIP mã nguồn tải từ GitHub; hãy chạy lệnh dưới đây để tạo gói nộp chuẩn `dist/TVI_Project_<MaNhom>.zip` đã gộp sẵn 11 cấu hình chạy thật và loại bỏ các thư mục nháp:
+- **Bảo mật cấu hình & xuất cấu hình lab thật:** 100% tệp cấu hình và mã nguồn sạch mật khẩu rõ (`Tools/secret_scan.py` trả về `0` cảnh báo). Toàn bộ 11 tệp cấu hình xuất trực tiếp từ lab thật (ngày 27/11 và cập nhật lại `HCMC-ACC-SW02`, `HANOI-RND-SW01` ngày 29/11 sau khi vá `Gi0/3`, đã che `<REDACTED>`) nằm tại `Configurations/<Site>_Startup_Configs/`. Bản sinh thiết kế cho CI nằm tại `Configurations/Generated/`.
+- **Đóng gói nộp LMS:** Chạy lệnh dưới đây để tạo gói nộp chuẩn `dist/TVI_Project_<MaNhom>.zip` (chỉ gồm 5 thư mục `Report/`, `Configurations/`, `Automation/`, `Diagrams/`, `Evidence/` và `README.md`, loại bỏ thư mục nháp/trung gian):
   ```bash
   python Tools/build_submission_package.py --group GroupXX
   ```
@@ -37,11 +38,11 @@
 │   ├── TVI_Technical_Explanation_Report.pdf   # Báo cáo kỹ thuật hoàn chỉnh (69 trang)
 │   └── Member3_Sections.md                    # Nguồn markdown phần bảo mật/QoS/automation
 ├── Configurations/
-│   ├── HQ_Startup_Configs/                    # Cấu hình 6 thiết bị HQ + scripts HCMC-SRV01
-│   ├── Hanoi_Startup_Configs/                 # Cấu hình 3 thiết bị Hà Nội
-│   ├── DaNang_Startup_Configs/                # Cấu hình 2 thiết bị Đà Nẵng
+│   ├── HQ_Startup_Configs/                    # 6 running-config HQ xuất từ lab (<REDACTED>) + scripts HCMC-SRV01
+│   ├── Hanoi_Startup_Configs/                 # 3 running-config Hà Nội xuất từ lab (<REDACTED>)
+│   ├── DaNang_Startup_Configs/                # 2 running-config Đà Nẵng xuất từ lab (<REDACTED>)
 │   ├── ISP_Sim_Configs/                       # ISPA-RTR01.cfg, ISPB-RTR01.cfg
-│   └── Running_Configs_2026-11-27/            # 11 running-config xuất từ lab thật (đã che <REDACTED>)
+│   └── Generated/                             # Cấu hình sinh từ generator để CI đối chiếu IP_Schema.xlsx
 ├── Diagrams/
 │   ├── Physical_Topology.drawio               # Sơ đồ vật lý chi tiết cổng & IP
 │   ├── Logical_Topology.drawio                # Sơ đồ logic (lớp phủ WAN & nội bộ site)
@@ -56,7 +57,7 @@
 │   ├── traffic_probe.py                       # Công cụ phát/đo gói UDP có DSCP cho kiểm thử QoS
 │   ├── requirements.txt                       # Thư viện Python cần thiết
 │   ├── tests/                                 # Unit tests offline (unittest)
-│   ├── backups/                               # Bản sao lưu cấu hình (<host>_<UTC>_backup.cfg)
+│   ├── backups/                               # Bản sao lưu mẫu (<host>_<YYYYMMDD_HHMMSS>_backup.cfg) & samples/
 │   └── logs/                                  # Nhật ký thực thi (automation.log)
 └── Evidence/
     ├── Verification_Matrix.xlsx               # Ma trận kiểm thử tổng hợp (62 hạng mục)
@@ -105,7 +106,7 @@ python3 auto_provision.py --include-extended-vlans        # Bao gồm các VLAN 
 ```
 
 ### 5. Kiểm tra kết quả & rà soát bảo mật
-- Xem bản sao lưu trước/sau tại `Automation/backups/` và nhật ký tại `Automation/logs/automation.log`.
+- Xem bản sao lưu trước/sau tại `Automation/backups/` (mẫu tại `Automation/backups/samples/`) và nhật ký tại `Automation/logs/automation.log`.
 - Chạy kiểm tra đơn vị offline và quét bí mật từ thư mục gốc:
   ```bash
   python3 -m unittest discover -s Automation/tests -v

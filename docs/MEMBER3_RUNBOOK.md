@@ -14,8 +14,8 @@
 ## Thứ tự tích hợp
 
 1. Thành viên 1 hoàn thiện L2/SVI/HSRP/DHCP theo địa chỉ hiện có; thành viên 2 hoàn
-   thiện OSPF/BGP/GRE+IPsec và route tới management loopback. Đây vẫn là prerequisite
-   vì các file `*_Startup_Configs/*.cfg` gốc còn là skeleton.
+   thiện OSPF/BGP/GRE+IPsec và route tới management loopback (nạp `Paste_Ready/`; bản thiết kế ở
+   `Configurations/Generated/`, bản xuất từ lab 27/11 ở `Configurations/*_Startup_Configs/`).
 2. Kiểm tra dây nối/port với `security_model.yaml`. Đặc biệt xác định đúng cổng
    DHCP server, trunk, LACP, access và những port thực sự chưa dùng.
 3. Qua console, tạo local user privilege 15 và RSA 2048-bit, đặt domain `tvi.lab`;
@@ -76,7 +76,7 @@ chung trong payload, có thể rename VLAN 40 so với tên theo site trong IP p
 chỉ dùng sau khi thống nhất naming với thành viên 1. Không tự tạo VLAN 41–45 riêng
 Da Nang bằng payload chung. Baseline là additive: không xóa NTP/syslog server cũ.
 
-Backup dùng tên `<hostname>_<UTC timestamp microseconds>-<nonce>_backup.cfg`, header ghi
+Backup dùng tên `<hostname>_<YYYYMMDD_HHMMSS>_backup.cfg` (UTC, đúng định dạng đề Step 9; trùng giây thì thêm `_2`, `_3`), header ghi
 before/after. Chỉ lưu startup sau khi đọc lại được baseline và VLAN đúng. Khi lỗi
 sau push, chương trình thử chụp `after-failure`, trả FAILED, không rollback tự động;
 console và before backup dùng để phục hồi. Backup chứa cấu hình nhạy cảm nên được

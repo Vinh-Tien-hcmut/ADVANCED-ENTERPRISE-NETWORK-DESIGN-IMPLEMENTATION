@@ -26,8 +26,10 @@ def scan(root: Path = ROOT) -> list[str]:
     hits = []
     for folder in SCAN:
         for path in (root / folder).rglob("*"):
-            # backups/ và logs/ của Automation nằm trong .gitignore (bản sao thật trên máy, không lên repo).
-            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP                     or {"raw", "backups", "logs"} & set(path.parts):
+            # backups/ và logs/ của Automation nằm trong .gitignore (bản sao thật trên máy, không lên repo);
+            # riêng backups/samples/ được commit nên vẫn quét.
+            parts = set(path.parts)
+            if not path.is_file() or path.suffix not in SUFFIXES or path.name in SKIP                     or {"raw", "logs"} & parts or ("backups" in parts and "samples" not in parts):
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
                 if line.lstrip().startswith(("!", "#")):

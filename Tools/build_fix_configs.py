@@ -6,7 +6,7 @@ Chạy từ thư mục gốc repo, SAU khi đã chạy tv2_routing_generator.py 
 
 Việc làm:
   1. Router: hostname, IP các cổng nối xuống switch (đọc từ Diagrams/IP_Schema.xlsx),
-     ghép với Member2_Overlays (đã bỏ PSK) -> <router>_Startup_Configs + Paste_Ready.
+     ghép với Member2_Overlays (đã bỏ PSK) -> Generated/<Site>_Startup_Configs + Paste_Ready.
   2. Switch L3: thêm OSPFv2/OSPFv3 (area 0, point-to-point, passive SVI).
   3. ISPA/ISPB: eBGP, default-originate, loopback 'Internet'.
   4. Paste_Ready/<router>_2_security.txt từ Member3_Overlays.
@@ -24,17 +24,17 @@ PASTE = ROOT / "Paste_Ready"
 MARK = "! >>> OSPF-FIX (Step 5) <<<"
 
 ROUTERS = {
-    "HCMC-EDGE-RTR01": "HQ_Startup_Configs",
-    "HCMC-EDGE-RTR02": "HQ_Startup_Configs",
-    "HANOI-RND-RTR01": "Hanoi_Startup_Configs",
-    "DANANG-LOG-RTR01": "DaNang_Startup_Configs",
+    "HCMC-EDGE-RTR01": "Generated/HQ_Startup_Configs",
+    "HCMC-EDGE-RTR02": "Generated/HQ_Startup_Configs",
+    "HANOI-RND-RTR01": "Generated/Hanoi_Startup_Configs",
+    "DANANG-LOG-RTR01": "Generated/DaNang_Startup_Configs",
 }
 SWITCHES = {
-    "HCMC-CORE-SW01": "HQ_Startup_Configs",
-    "HCMC-CORE-SW02": "HQ_Startup_Configs",
-    "HANOI-RND-SW01": "Hanoi_Startup_Configs",
-    "HANOI-RND-SW02": "Hanoi_Startup_Configs",
-    "DANANG-LOG-SW01": "DaNang_Startup_Configs",
+    "HCMC-CORE-SW01": "Generated/HQ_Startup_Configs",
+    "HCMC-CORE-SW02": "Generated/HQ_Startup_Configs",
+    "HANOI-RND-SW01": "Generated/Hanoi_Startup_Configs",
+    "HANOI-RND-SW02": "Generated/Hanoi_Startup_Configs",
+    "DANANG-LOG-SW01": "Generated/DaNang_Startup_Configs",
 }
 LF = "\n"
 # Task 7 (phối hợp TV2): timer OSPF về mặc định (10/40), hội tụ nhanh bằng BFD giống router của TV2.
@@ -112,7 +112,7 @@ def build_routers() -> None:
         body = router_base(host, links[host]) + m2
         header = (
             f"! {host} - startup-config nền + định tuyến (Step 5-7), KHÔNG chứa mật khẩu/PSK.\n"
-            "! Chưa xuất từ lab thật: sau khi chạy hãy ghi đè bằng 'show running-config' (đã bỏ bí mật).\n"
+            "! Bản sinh từ generator (thiết kế); cấu hình xuất từ lab thật nằm ở Configurations/<Site>_Startup_Configs/.\n"
             "! Trình tự: (1) dán file này  (2) gõ tay user/RSA/PSK  (3) dán <host>_2_security.txt (xem docs/FIX_NOTES.md).\n"
         )
         write(CFG / folder / f"{host}.cfg", header + body)

@@ -7,7 +7,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import re
 import shutil
 import sys
 import zipfile
@@ -84,20 +83,20 @@ def build_package(group_name: str) -> tuple[Path, Path, bool]:
     if has_pdf:
         shutil.copy2(pdf_src, report_dst / "TVI_Technical_Explanation_Report.pdf")
 
-    # 3. Configurations/ (merged full running configs + SRV01 scripts + ISP sims)
+    # 3. Configurations/ (lab-exported startup configs + SRV01 scripts + ISP sims; exclude Generated/overlays)
+    cfg_src = ROOT / "Configurations"
     cfg_dst = pkg_dir / "Configurations"
-    running_dir = ROOT / "Configurations" / "Running_Configs_2026-11-27"
     for site_folder, cfg_files in SITE_CFG_MAP.items():
         site_dst = cfg_dst / site_folder
         site_dst.mkdir(parents=True, exist_ok=True)
         for cfg_name in cfg_files:
-            shutil.copy2(running_dir / cfg_name, site_dst / cfg_name)
+            shutil.copy2(cfg_src / site_folder / cfg_name, site_dst / cfg_name)
 
-    hq_src = ROOT / "Configurations" / "HQ_Startup_Configs"
+    hq_src = cfg_src / "HQ_Startup_Configs"
     for extra in ("HCMC-SRV01_dhcp-dns.conf", "HCMC-SRV01_radius_ntp_setup.sh", "HCMC-SRV01_setup.sh"):
         shutil.copy2(hq_src / extra, cfg_dst / "HQ_Startup_Configs" / extra)
 
-    copy_tree_clean(ROOT / "Configurations" / "ISP_Sim_Configs", cfg_dst / "ISP_Sim_Configs")
+    copy_tree_clean(cfg_src / "ISP_Sim_Configs", cfg_dst / "ISP_Sim_Configs")
 
     # 4. Automation/ (scripts, inventory, payload, tests, backups, logs)
     copy_tree_clean(ROOT / "Automation", pkg_dir / "Automation")
@@ -128,7 +127,6 @@ def build_package(group_name: str) -> tuple[Path, Path, bool]:
         for item in sorted(pkg_dir.rglob("*")):
             if item.is_file():
                 zf.write(item, item.relative_to(dist_dir))
-        # Ensure empty Report/ dir is preserved if PDF isn't copied yet
         if not has_pdf:
             zf.writestr(f"{pkg_name}/Report/", b"")
 
