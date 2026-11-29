@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -46,6 +47,19 @@ def copy_tree_clean(src: Path, dst: Path) -> None:
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".gitkeep", ".venv"),
         dirs_exist_ok=True,
     )
+
+
+def copy_tracked(src: Path, dst: Path) -> None:
+    """Chép các file Git đang theo dõi trong src (bỏ file local/ignored như backup thô)."""
+    rel = src.relative_to(ROOT).as_posix()
+    out = subprocess.run(["git", "ls-files", "-z", "--", rel], cwd=ROOT, capture_output=True, check=True).stdout
+    for name in filter(None, out.decode("utf-8").split("\0")):
+        path = ROOT / name
+        if not path.is_file() or path.name == ".gitkeep" or "__pycache__" in path.parts:
+            continue
+        target = dst / path.relative_to(src)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target)
 
 
 def scan_package_secrets(pkg_dir: Path) -> list[str]:
@@ -98,8 +112,9 @@ def build_package(group_name: str) -> tuple[Path, Path, bool]:
 
     copy_tree_clean(cfg_src / "ISP_Sim_Configs", cfg_dst / "ISP_Sim_Configs")
 
-    # 4. Automation/ (scripts, inventory, payload, tests, backups, logs)
-    copy_tree_clean(ROOT / "Automation", pkg_dir / "Automation")
+    # 4. Automation/ (scripts, inventory, payload, tests, backups mẫu đã che, log)
+    # Chỉ lấy file Git theo dõi: backups/ thô chép từ AUTO01 và lab_overlays/ (có khóa thật) nằm ngoài Git.
+    copy_tracked(ROOT / "Automation", pkg_dir / "Automation")
 
     # 5. Diagrams/
     copy_tree_clean(ROOT / "Diagrams", pkg_dir / "Diagrams")

@@ -6,7 +6,6 @@ Automation/backups/*
 Automation/logs/*
 !Automation/backups/.gitkeep
 !Automation/backups/samples/
-!Automation/backups/*_20261117_*_backup.cfg
 !Automation/logs/.gitkeep
 !Automation/logs/automation.log
 Evidence/raw/
