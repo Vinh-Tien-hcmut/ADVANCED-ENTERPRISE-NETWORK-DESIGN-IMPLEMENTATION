@@ -35,7 +35,7 @@
 .
 ├── README.md                                  # Tài liệu tổng quan và hướng dẫn chạy
 ├── Report/
-│   ├── TVI_Technical_Explanation_Report.pdf   # Báo cáo kỹ thuật hoàn chỉnh (69 trang)
+│   ├── TVI_Technical_Explanation_Report.pdf   # Báo cáo kỹ thuật hoàn chỉnh (66 trang)
 │   └── Member3_Sections.md                    # Nguồn markdown phần bảo mật/QoS/automation
 ├── Configurations/
 │   ├── HQ_Startup_Configs/                    # 6 running-config HQ xuất từ lab (<REDACTED>) + scripts HCMC-SRV01
@@ -44,7 +44,8 @@
 │   ├── ISP_Sim_Configs/                       # ISPA-RTR01.cfg, ISPB-RTR01.cfg
 │   └── Generated/                             # Cấu hình sinh từ generator để CI đối chiếu IP_Schema.xlsx
 ├── Diagrams/
-│   ├── Physical_Topology.drawio               # Sơ đồ vật lý chi tiết cổng & IP
+│   ├── Physical_Topology.drawio               # Sơ đồ vật lý đầy đủ chi tiết cổng & IP
+│   ├── Physical_Topology_Split_2Pages.drawio  # Sơ đồ vật lý tách 2 trang (HQ & WAN/Chi nhánh) cho báo cáo
 │   ├── Logical_Topology.drawio                # Sơ đồ logic (lớp phủ WAN & nội bộ site)
 │   └── IP_Schema.xlsx                         # Quy hoạch IPv4 VLSM, IPv6, P2P/Tunnel, dung lượng 2030
 ├── Automation/

@@ -71,7 +71,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="oe12" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#808080;strokeWidth=1.5;dotted=1;curved=1;" target="DR" value="T5 10.0.1.16/30 optional">
+        <mxCell id="oe12" edge="1" parent="1" source="HR" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#808080;strokeWidth=1.5;dotted=1;curved=1;" target="DR" value="T5 (Tunnel3) 10.0.1.16/30 (LP 250)">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="oe13" edge="1" parent="1" source="E1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" target="E2" value="iBGP via Lo0 + 10.1.254.16/30">
@@ -192,23 +192,43 @@
         <mxCell id="se14" edge="1" parent="1" source="HS1" style="endArrow=none;html=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#1F3864;strokeWidth=4;" target="HS2" value="Po1 + VLAN 900">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="se13b" edge="1" parent="1" source="C1" style="endArrow=none;html=1;rounded=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;" target="C2" value="Gi1/3 routed /30 + BFD (cost 50)">
-          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="110" y="222" /><mxPoint x="409" y="222" /></Array></mxGeometry>
+        <mxCell id="se13b" edge="1" parent="1" source="C1" style="endArrow=none;html=1;rounded=0;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="C2" value="Gi1/3 routed /30 + BFD (cost 50)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="210" />
+              <mxPoint x="409" y="210" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="se13bl0" connectable="0" parent="se13b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="" vertex="1">
-          <mxGeometry relative="1" x="-0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          <mxGeometry relative="1" x="-0.8" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="se13bl1" connectable="0" parent="se13b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="" vertex="1">
-          <mxGeometry relative="1" x="0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          <mxGeometry relative="1" x="0.8" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="se14b" edge="1" parent="1" source="HS1" style="endArrow=none;html=1;rounded=1;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;" target="HS2" value="Gi1/3 routed /30 + BFD (cost 50)">
-          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="645" y="222" /><mxPoint x="885" y="222" /></Array></mxGeometry>
+        <mxCell id="se14b" edge="1" parent="1" source="HS1" style="endArrow=none;html=1;rounded=0;fontSize=8;labelBackgroundColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="HS2" value="Gi1/3 routed /30 + BFD (cost 50)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="210" />
+              <mxPoint x="885" y="210" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="se14bl0" connectable="0" parent="se14b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="" vertex="1">
-          <mxGeometry relative="1" x="-0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          <mxGeometry relative="1" x="-0.8" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="se14bl1" connectable="0" parent="se14b" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=8;labelBackgroundColor=#ffffff;" value="" vertex="1">
-          <mxGeometry relative="1" x="0.8" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          <mxGeometry relative="1" x="0.8" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="z_HCMC_0" parent="1" style="rounded=1;html=1;fillColor=#DAE8FC;strokeColor=#666666;fontSize=9;" value="&lt;b&gt;CORP&lt;/b&gt;&lt;br&gt;V10 V20 V30 V60" vertex="1">
           <mxGeometry height="40" width="157" x="12" y="545" as="geometry" />
