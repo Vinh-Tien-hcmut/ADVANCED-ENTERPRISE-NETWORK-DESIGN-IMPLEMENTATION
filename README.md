@@ -35,8 +35,7 @@
 .
 ├── README.md                                  # Tài liệu tổng quan và hướng dẫn chạy
 ├── Report/
-│   ├── TVI_Technical_Explanation_Report.pdf   # Báo cáo kỹ thuật hoàn chỉnh (66 trang)
-│   └── Member3_Sections.md                    # Nguồn markdown phần bảo mật/QoS/automation
+│   └── TVI_Technical_Explanation_Report.pdf   # Báo cáo kỹ thuật hoàn chỉnh (66 trang)
 ├── Configurations/
 │   ├── HQ_Startup_Configs/                    # 6 running-config HQ xuất từ lab (<REDACTED>) + scripts HCMC-SRV01
 │   ├── Hanoi_Startup_Configs/                 # 3 running-config Hà Nội xuất từ lab (<REDACTED>)

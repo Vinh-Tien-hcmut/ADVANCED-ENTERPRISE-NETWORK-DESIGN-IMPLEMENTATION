@@ -9,7 +9,7 @@
 | 3.3 QoS | Marking + hierarchical shaping/LLQ tại 4 router | QS-01–04 |
 | 3.4 Automation | `auto_provision.py`, inventory/payload, backups/logs | AU-01–05 |
 | 3.5 Verification | Master matrix có sẵn + `Evidence/Member3_Verification.md` | L2/FH/OS/BG/FO phối hợp |
-| Báo cáo/demo | `Report/Member3_Sections.md`, kịch bản dưới đây | Điền kết quả lab thật |
+| Báo cáo/demo | `Report/TVI_Technical_Explanation_Report.pdf`, kịch bản dưới đây | Đã có kết quả lab |
 
 ## Thứ tự tích hợp
 
