@@ -363,6 +363,10 @@ def normalize_line(line: str) -> str:
     line = " ".join(line.split())
     line = re.sub(r"^ip domain-name ", "ip domain name ", line)
     line = re.sub(r"^logging (\d+\.\d+\.\d+\.\d+)$", r"logging host \1", line)
+    # Lớp bảo mật đã nâng cấp (RADIUS trước, local dự phòng; NTP có khóa MD5) vẫn đáp ứng nền "local" và "ntp server",
+    # nên không được coi là drift; nếu không script sẽ ghi đè RADIUS và gỡ khóa NTP.
+    line = re.sub(r"^aaa authentication login default (?:\S+ )*local$", "aaa authentication login default local", line)
+    line = re.sub(r"^ntp server (\d+\.\d+\.\d+\.\d+)(?: key \d+| prefer| source \S+)*$", r"ntp server \1", line)
     levels = ("emergencies", "alerts", "critical", "errors", "warnings", "notifications", "informational", "debugging")
     match = re.fullmatch(r"logging trap ([0-7])", line)
     return f"logging trap {levels[int(match[1])]}" if match else line

@@ -112,6 +112,13 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(app.find_missing_lines(running, ['banner motd ^TVI^']), ['banner motd ^TVI^'])
         self.assertEqual(app.find_missing_lines(' description ntp server 10.1.160.10', ['ntp server 10.1.160.10']), ['ntp server 10.1.160.10'])
 
+    def test_hardened_aaa_and_ntp_are_not_drift(self):
+        """RADIUS có local dự phòng và NTP có khóa không bị ghi đè thành bản nền yếu hơn."""
+        running = 'aaa new-model\naaa authentication login default group TVI-RADIUS local\nntp server 10.1.160.10 key 1\n'
+        desired = ['aaa new-model', 'aaa authentication login default local', 'ntp server 10.1.160.10']
+        self.assertEqual(app.find_missing_lines(running, desired), [])
+        self.assertEqual(app.find_missing_lines('aaa authentication login default group TVI-RADIUS\n', desired[1:2]), desired[1:2])
+
     def test_vlan_rename_is_required(self):
         """Xem VLAN khác tên hoặc khác chữ hoa thường là chưa đáp ứng cấu hình."""
         self.assertEqual(app.find_missing_vlans({10: 'wrong'}, [app.Vlan(10, 'EXEC_FINANCE')]), [app.Vlan(10, 'EXEC_FINANCE')])
