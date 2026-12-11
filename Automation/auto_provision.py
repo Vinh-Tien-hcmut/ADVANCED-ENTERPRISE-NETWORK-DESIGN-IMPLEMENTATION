@@ -8,6 +8,7 @@ import ipaddress
 import logging
 import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -27,6 +28,8 @@ ENV_USER, ENV_PASS, ENV_ENABLE = "TVI_SSH_USER", "TVI_SSH_PASS", "TVI_SSH_ENABLE
 STATE_COMMANDS = ("show running-config", "show ip interface brief")
 CLI_ERROR = r"(?im)^\s*%\s*(?:Invalid|Incomplete|Ambiguous|Error|Failed|Failure|Access denied|Authorization failed|Unrecognized|Unknown command|Command rejected)"
 LOGGER = logging.getLogger("tvi")
+# netmiko gói lỗi khóa máy chủ SSH (known_hosts) thành NetmikoTimeoutException; nhận diện qua thông điệp paramiko.
+HOST_KEY_ERROR = re.compile(r"not found in known_hosts|Host key for server .* does not match")
 
 
 class Status(str, Enum):
@@ -303,6 +306,7 @@ def collect_outputs(conn, commands: tuple[str, ...] = STATE_COMMANDS) -> dict[st
 
 
 _ISSUED_BACKUPS: set[Path] = set()
+_BACKUP_LOCK = threading.Lock()  # --workers > 1: kiểm tra-rồi-thêm tên tệp phải nguyên tử.
 
 
 def build_backup_path(hostname: str, backup_dir: Path = BACKUP_DIR) -> Path:
@@ -310,10 +314,11 @@ def build_backup_path(hostname: str, backup_dir: Path = BACKUP_DIR) -> Path:
     cli_text(hostname, "hostname", r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     path, n = backup_dir / f"{hostname}_{stamp}_backup.cfg", 1
-    while path in _ISSUED_BACKUPS or path.exists():
-        n += 1
-        path = backup_dir / f"{hostname}_{stamp}_{n}_backup.cfg"
-    _ISSUED_BACKUPS.add(path)
+    with _BACKUP_LOCK:
+        while path in _ISSUED_BACKUPS or path.exists():
+            n += 1
+            path = backup_dir / f"{hostname}_{stamp}_{n}_backup.cfg"
+        _ISSUED_BACKUPS.add(path)
     return path
 
 
@@ -454,8 +459,12 @@ def process_device(device: Device, creds: Credentials, payload: Payload, mode: s
         LOGGER.info("%s %s %s", device.hostname, result.status.value, result.detail)
     except NetmikoAuthenticationException:
         result.status, result.detail = Status.FAILED_AUTH, "SSH authentication failed"
-    except (NetmikoTimeoutException, ReadTimeout):
-        result.status, result.detail = Status.FAILED_TIMEOUT, "SSH connect/read timeout"
+    except (NetmikoTimeoutException, ReadTimeout) as exc:
+        if HOST_KEY_ERROR.search(str(exc)):
+            result.status = Status.FAILED_OTHER
+            result.detail = "connect: SSH host key not trusted; refresh known_hosts (ssh-keygen -R <ip>, then ssh once)"
+        else:
+            result.status, result.detail = Status.FAILED_TIMEOUT, "SSH connect/read timeout"
     except Exception as exc:
         result.status, result.detail = Status.FAILED_OTHER, f"{stage}: {type(exc).__name__}; inspect locally; changes may be partial"
     finally:

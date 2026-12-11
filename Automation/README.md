@@ -114,7 +114,8 @@ Exit codes: `0` all devices OK/SKIPPED, `1` at least one device failed, `2` bad 
 | `NetmikoTimeoutException` | wrong IP/port, no route from the automation node, VTY ACL blocks you, device still booting |
 | `NetmikoAuthenticationException` | wrong user/password, AAA/login method mismatch |
 | *no matching key exchange method* (plain `ssh`) | legacy IOS: `-o KexAlgorithms=+diffie-hellman-group14-sha1 -o HostKeyAlgorithms=+ssh-rsa` |
-| host key changed warning | clear the old key: `ssh-keygen -R <ip>` |
+| host key changed warning, or `FAILED_OTHER connect: SSH host key not trusted` | node regenerated its RSA key after a lab rebuild: `ssh-keygen -R <ip>`, then `ssh` once and check the fingerprint on the console |
+| `FAILED_AUTH` only on switches right after a RADIUS change | login waits ~30 s on RADIUS first: rerun with `--timeout 60` |
 | config accepted but VLAN names differ | the script must compare names, not only IDs (see `find_missing_vlans`) |
 
 ## Rubric (Step 9)

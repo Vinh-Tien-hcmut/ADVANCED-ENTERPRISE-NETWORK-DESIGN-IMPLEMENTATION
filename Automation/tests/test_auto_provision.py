@@ -217,6 +217,25 @@ class ProvisionTests(unittest.TestCase):
         self.assertNotIn(self.creds.password, stream.getvalue() + repr(self.creds))
         self.assertNotIn(self.creds.enable_secret, stream.getvalue() + repr(self.creds))
 
+    def test_host_key_rejection_is_not_reported_as_timeout(self):
+        """Khóa SSH lạ hoặc đổi sau khi dựng lại lab báo hướng dẫn known_hosts, không báo nhầm là timeout."""
+        rejects = [app.NetmikoTimeoutException("\nA paramiko SSHException occurred during connection creation:\n\nServer '10.1.252.21' not found in known_hosts\n"),
+                   app.NetmikoTimeoutException("Host key for server '10.1.252.21' does not match: got 'AAA', expected 'BBB'")]
+        with patch.object(app, 'connect', side_effect=rejects):
+            results = app.run_all([self.device] * 2, self.creds, self.payload, 'all', False, 1)
+        for result in results:
+            self.assertEqual(result.status, app.Status.FAILED_OTHER)
+            self.assertIn('known_hosts', result.detail)
+
+    def test_backup_names_unique_across_worker_threads(self):
+        """Nhiều luồng --workers cùng xin tên sao lưu trong một giây vẫn nhận tên khác nhau."""
+        from concurrent.futures import ThreadPoolExecutor
+        with patch.object(app, 'datetime') as clock:
+            clock.now.return_value.strftime.return_value = '20261028_120000'
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                paths = list(pool.map(lambda _: app.build_backup_path('HCMC-CORE-SW01', self.root), range(64)))
+        self.assertEqual(len(set(paths)), 64)
+
     def test_enable_failure_disconnects(self):
         """Đóng phiên SSH đã mở khi nâng đặc quyền thất bại."""
         conn = Mock()
